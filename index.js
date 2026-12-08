@@ -3,7 +3,41 @@ let app ={stage:{},renderer:{}}, assets={},ROOM_NAME='states1', game,SERVER_TM=0
 const V_WALL = 2, H_WALL = 1, ROW0 = 0, ROW8 = 8, MY_ID = 1, OPP_ID = 2, MAX_MOVES = 50, FIELD_MARGIN_X = 50,FIELD_MARGIN_Y = 30;
 const WIN = 1, DRAW = 0, LOSE = -1, NOSYNC = 2;
 const COM_URL='https://akukamil.github.io/com'
+const base64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789()'
+
 let TM={s:0,ms:0}
+let movesAlpha=[]
+
+async function saveToFileOnServer(folderName,fileName,data){
+	
+	try {
+		const response = await fetch('https://mtserver2.ru:443/save', {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json',
+			},
+			body: JSON.stringify({
+				saveData: data,
+				folderName,
+				fileName
+			})
+		});
+
+	} catch (error) {
+
+	}
+	
+}
+
+function generateRandomBase62(length) {
+    let result = '';
+    for (let i = 0; i < length; i++) {
+        const randomIndex = Math.floor(Math.random() * 62);
+        result += base64[randomIndex];
+    }
+    return result;
+}
+
 
 fbs_once=async function(path){	
 	const info=await fbs.ref(path).get();
@@ -840,6 +874,8 @@ online_game = {
 		this.opp_conf_play = 0
 		this.on=1
 				
+		movesAlpha=[{name:my_data.name,rating:my_data.rating}]
+				
 		//устанавливаем статус в базе данных а если мы не видны то установливаем только скрытое состояние
 		set_state({state:'p'})
 
@@ -873,7 +909,7 @@ online_game = {
 		//отправляем ход сопернику
 		clearTimeout(online_game.write_fb_timer);
 		online_game.write_fb_timer=setTimeout(function(){online_game.stop('my_no_connection');}, 8000); 
-		firebase.database().ref('inbox/'+opp_data.uid).set({sender:my_data.uid,message:'MOVE',tm:Date.now(),data:data}).then(()=>{	
+		firebase.database().ref('inbox/'+opp_data.uid).set({sender:my_data.uid,message:'MOVE',tm:Date.now(),data}).then(()=>{	
 			clearTimeout(online_game.write_fb_timer);
 		});	
 		
@@ -1012,6 +1048,7 @@ online_game = {
 	
 	async stop(result) {
 		
+		if (!this.on) return
 		this.on=0
 		
 		const res_array = [
@@ -1031,6 +1068,14 @@ online_game = {
 			['opp_no_sync',NOSYNC , ['Похоже соперник не смог начать игру.','It looks like the opponent could not start the game']],
 			['my_no_connection',LOSE , ['Потеряна связь!\nИспользуйте надежное интернет соединение.','Lost connection!\nUse a reliable internet connection']]
 		];		
+		
+		//project alpha
+		if (my_data.rating>1450){
+			if (['my_finished_first','my_closer_after_80'].includes(result)){			
+				saveToFileOnServer('quoridorMoves',generateRandomBase62(8)+".log",movesAlpha)
+			}			
+		}
+
 					
 		clearInterval(this.timer_id);		
 		
@@ -1437,8 +1482,8 @@ ffunc = {
 			field.f.push([{},{},{},{},{},{},{},{},{}]);
 			
 			for (let c = 0; c < 9; c++ ) {				
-				field.f[r][c].wall_type = 0;
-				field.f[r][c].wall_owner = 0;
+				field.f[r][c].wallType = 0;
+				field.f[r][c].wallOwner = 0;
 				field.f[r][c].visited = 0;					
 				field.f[r][c].player = 0;	
 			}
@@ -1459,7 +1504,7 @@ ffunc = {
 		let data_str="";
 		for (let r = 0; r < 9; r++ )
 			for (let c = 0; c < 9; c++ )
-				data_str+=field.f[r][c].wall_type;
+				data_str+=field.f[r][c].wallType;
 
 		data_str+=field.pos['1'].r;
 		data_str+=field.pos['1'].c;
@@ -1474,7 +1519,23 @@ ffunc = {
 		
 	},
 	
-	make_move (field, r0, c0, r1, c1) {
+	getMinFieldAlpha(field){
+		
+		let data_str="";
+		for (let r = 0; r < 9; r++ )
+			for (let c = 0; c < 9; c++ )
+				data_str+=field.f[r][c].wallType;
+
+		data_str+=field.pos['1'].r;
+		data_str+=field.pos['1'].c;
+		data_str+=field.pos['2'].r;
+		data_str+=field.pos['2'].c;
+		
+		return data_str;		
+		
+	},
+	
+	makeMove (field, r0, c0, r1, c1) {
 		
 		
 		let player_id = field.f[r0][c0].player;		
@@ -1503,10 +1564,10 @@ ffunc = {
 				const cell = field.f[r][c];
 				const wall=objects.walls[wall_iter];
 				
-				if (cell.wall_type === V_WALL) {	
+				if (cell.wallType === V_WALL) {	
 					wall.height=140;
 					wall.width=40;
-					wall.tint=[0xaaaaaa,0xffffff,0xff7777][cell.wall_owner];
+					wall.tint=[0xaaaaaa,0xffffff,0xff7777][cell.wallOwner];
 					wall.x = objects.field.x + FIELD_MARGIN_X + c * 50;
 					wall.y = objects.field.y + FIELD_MARGIN_Y + r * 50;
 					wall.texture=assets.v_wall;										
@@ -1514,10 +1575,10 @@ ffunc = {
 					wall_iter++;
 				}
 				
-				if (cell.wall_type === H_WALL) {
+				if (cell.wallType === H_WALL) {
 					wall.height=40;
 					wall.width=140;
-					wall.tint=[0xaaaaaa,0xffffff,0xff7777][cell.wall_owner];
+					wall.tint=[0xaaaaaa,0xffffff,0xff7777][cell.wallOwner];
 					wall.x = objects.field.x + FIELD_MARGIN_X + c * 50;
 					wall.y = objects.field.y + FIELD_MARGIN_Y + r * 50;
 					wall.texture=assets.h_wall;					
@@ -1542,21 +1603,21 @@ ffunc = {
 	
 	check_if_wall_block(field, wr, wc, wtype) {
 		
-		field.f[wr][wc].wall_type = wtype;
+		field.f[wr][wc].wallType = wtype;
 		
 		if (this.blocked_way(field, field.pos[OPP_ID].r, field.pos[OPP_ID].c, ROW8, 1) === 1) {
-			field.f[wr][wc].wall_type = 0;
+			field.f[wr][wc].wallType = 0;
 			//console.log('blocked opp');
 			return 1;			
 		}
 		
 		if (this.blocked_way(field, field.pos[MY_ID].r, field.pos[MY_ID].c, ROW0, 1) === 1) {
-			field.f[wr][wc].wall_type = 0;
+			field.f[wr][wc].wallType = 0;
 			//console.log('blocked me');
 			return 1;			
 		}
 		
-		field.f[wr][wc].wall_type = 0;
+		field.f[wr][wc].wallType = 0;
 		return 0;
 		
 	},
@@ -1564,48 +1625,48 @@ ffunc = {
 	get_random_wall_with_block_check( field, player_id ) {
 		
 		if (field.pos[player_id].walls === 0)
-			return {type : 'wall', r: 0, c: 0, wall_type: -1};	
+			return {type : 'wall', r: 0, c: 0, wallType: -1};	
 		
 		for (let i = 0 ; i < 1000 ; i++) {
 			
-			let wall_type = Math.random() > 0.5 ? V_WALL : H_WALL;
-			let r = irnd(1,8);
-			let c = irnd(1,8);
-			let check = this.check_new_wall(field, r, c, wall_type);
+			const wallType = Math.random() > 0.5 ? V_WALL : H_WALL;
+			const r = irnd(1,8);
+			const c = irnd(1,8);
+			const check = this.check_new_wall(field, r, c, wallType);
 			
 			if (check === 1) {								
-				let blocked = this.check_if_wall_block(field, r, c, wall_type);
+				let blocked = this.check_if_wall_block(field, r, c, wallType);
 				if (blocked !== 1)
-					return {type : 'wall', r: r, c: c, wall_type: wall_type};
+					return {type : 'wall', r, c, wallType};
 			}			
 		}
 		
-		return {type : 'wall', r: 0, c: 0, wall_type: -1};	
+		return {type : 'wall', r: 0, c: 0, wallType: -1};	
 		
 	},
 	
 	get_random_wall( field, player_id ) {
 		
 		if (field.pos[player_id].walls === 0)
-			return {type : 'wall', r: 0, c: 0, wall_type: -1};	
+			return {type : 'wall', r: 0, c: 0, wallType: -1};	
 		
 		for (let i = 0 ; i < 1000 ; i++) {
 			
-			let wall_type = Math.random() > 0.5 ? V_WALL : H_WALL;
-			let r = irnd(1,8);
-			let c = irnd(1,8);
-			let check = this.check_new_wall(field, r, c, wall_type);
+			let wallType = Math.random() > 0.5 ? V_WALL : H_WALL;
+			const r = irnd(1,8);
+			const c = irnd(1,8);
+			const check = this.check_new_wall(field, r, c, wallType);
 			
 			if (check === 1) 							
-				return {type : 'wall', r: r, c: c, wall_type: wall_type};
+				return {type : 'wall', r, c, wallType};
 
 		}
 		
-		return {type : 'wall', r: 0, c: 0, wall_type: -1};	
+		return {type : 'wall', r: 0, c: 0, wallType: -1};	
 		
 	},
 		
-	check_new_wall(field, r, c, wall_type) {
+	check_new_wall(field, r, c, wallType) {
 		
 		if (c < 1)	return 0;		
 		if (r < 1)	return 0;		
@@ -1613,28 +1674,28 @@ ffunc = {
 		if (r > 8)	return 0;
 		
 		//если какая-то стена уже есть на этом месте
-		if (field.f[r][c].wall_type !== 0)	return 0;
+		if (field.f[r][c].wallType !== 0)	return 0;
 		
-		if (wall_type === H_WALL) {			
+		if (wallType === H_WALL) {			
 			if (c === 8) {
-				if (field.f[r][c-1].wall_type === H_WALL)
+				if (field.f[r][c-1].wallType === H_WALL)
 					return 0;
 			}
 			else
 			{
-				if (field.f[r][c-1].wall_type === H_WALL || field.f[r][c+1].wall_type === H_WALL)
+				if (field.f[r][c-1].wallType === H_WALL || field.f[r][c+1].wallType === H_WALL)
 					return 0;				
 			}
 		}		
 		else
 		{
 			if (r === 8) {
-				if (field.f[r-1][c].wall_type === V_WALL)
+				if (field.f[r-1][c].wallType === V_WALL)
 					return 0;
 			}
 			else
 			{
-				if (field.f[r-1][c].wall_type === V_WALL || field.f[r+1][c].wall_type === V_WALL)
+				if (field.f[r-1][c].wallType === V_WALL || field.f[r+1][c].wallType === V_WALL)
 					return 0;				
 			}
 		}
@@ -1715,11 +1776,9 @@ ffunc = {
 				
 		let new_wall_data = ffunc.get_random_wall_with_block_check(field, player_id );
 		let moves = ffunc.get_moves( field, player_id );
-		
-		
-		
+				
 		//если стены нельзя поставить
-		if ( new_wall_data.wall_type === -1 ) {			
+		if (new_wall_data.wallType === -1 ) {			
 	
 			if (moves.length > 0) {			
 				let move_id = irnd(0, moves.length - 1);
@@ -1745,7 +1804,6 @@ ffunc = {
 				return new_wall_data;
 			}
 		}
-
 		
 		alert("Не получилось найти ход")
 		
@@ -1758,11 +1816,9 @@ ffunc = {
 			
 			for (let c = 0; c < 9; c++ ) {
 				
-				if (field.f[r][c].wall_type >0)
-					walls_num++;
-				
-			}				
-			
+				if (field.f[r][c].wallType >0)
+					walls_num++;				
+			}							
 		}
 		
 		return walls_num;
@@ -1805,14 +1861,14 @@ ffunc = {
 		if (move_data.type === 'move') {
 			
 
-			ffunc.make_move(field, move_data.r0, move_data.c0, move_data.r1, move_data.c1);
+			ffunc.makeMove(field, move_data.r0, move_data.c0, move_data.r1, move_data.c1);
 			
 		}
 		
 		if (move_data.type === 'wall') {
 			
 			//устанаваем полученную стену в наше поле
-			field.f[move_data.r][move_data.c].wall_type = move_data.wall_type;
+			field.f[move_data.r][move_data.c].wallType = move_data.wallType;
 			field.pos[player_id].walls--;			
 		}
 		
@@ -1847,10 +1903,10 @@ ffunc = {
 			if (field.f[tr][tc].player > 0)
 				return 0;						
 			
-			if (field.f[r][c].wall_type === V_WALL)
+			if (field.f[r][c].wallType === V_WALL)
 				return 0;	
 			
-			if (tr < 8 && field.f[tr+1][c].wall_type === V_WALL)
+			if (tr < 8 && field.f[tr+1][c].wallType === V_WALL)
 				return 0;
 			
 			return 1;
@@ -1868,10 +1924,10 @@ ffunc = {
 			if (field.f[tr][tc].player > 0)
 				return 0;		
 			
-			if (field.f[tr][tc].wall_type === V_WALL)
+			if (field.f[tr][tc].wallType === V_WALL)
 				return 0;	
 			
-			if (tr < 8 && field.f[tr+1][tc].wall_type === V_WALL)
+			if (tr < 8 && field.f[tr+1][tc].wallType === V_WALL)
 				return 0;
 			
 			return 1;
@@ -1890,10 +1946,10 @@ ffunc = {
 			if (field.f[tr][tc].player > 0)
 				return 0;		
 			
-			if (field.f[r][c].wall_type === H_WALL)
+			if (field.f[r][c].wallType === H_WALL)
 				return 0;	
 			
-			if (c < 8 && field.f[r][c + 1].wall_type === H_WALL)
+			if (c < 8 && field.f[r][c + 1].wallType === H_WALL)
 				return 0;
 			
 			return 1;
@@ -1912,10 +1968,10 @@ ffunc = {
 			if (field.f[tr][tc].player > 0)
 				return 0;		
 			
-			if (field.f[r + 1][c].wall_type === H_WALL)
+			if (field.f[r + 1][c].wallType === H_WALL)
 				return 0;	
 			
-			if (c < 8 && field.f[r + 1][c + 1].wall_type === H_WALL)
+			if (c < 8 && field.f[r + 1][c + 1].wallType === H_WALL)
 				return 0;
 			
 			return 1;
@@ -1933,16 +1989,16 @@ ffunc = {
 				return 0;
 			
 			
-			if (field.f[r][c].wall_type === H_WALL)
+			if (field.f[r][c].wallType === H_WALL)
 				return 0;	
 			
-			if (c < 8 && field.f[r][c + 1].wall_type === H_WALL)
+			if (c < 8 && field.f[r][c + 1].wallType === H_WALL)
 				return 0;
 			
-			if (field.f[r - 1][c].wall_type === H_WALL)
+			if (field.f[r - 1][c].wallType === H_WALL)
 				return 0;	
 			
-			if (c < 8 && field.f[r - 1][c + 1].wall_type === H_WALL)
+			if (c < 8 && field.f[r - 1][c + 1].wallType === H_WALL)
 				return 0;
 			
 			return 1;		
@@ -1960,16 +2016,16 @@ ffunc = {
 				return 0;
 			
 			
-			if (field.f[r + 1][c].wall_type === H_WALL)
+			if (field.f[r + 1][c].wallType === H_WALL)
 				return 0;	
 			
-			if (c < 8 && field.f[r + 1][c + 1].wall_type === H_WALL)
+			if (c < 8 && field.f[r + 1][c + 1].wallType === H_WALL)
 				return 0;
 			
-			if (field.f[r + 2][c].wall_type === H_WALL)
+			if (field.f[r + 2][c].wallType === H_WALL)
 				return 0;	
 			
-			if (c < 8 && field.f[r + 2][c + 1].wall_type === H_WALL)
+			if (c < 8 && field.f[r + 2][c + 1].wallType === H_WALL)
 				return 0;
 			
 			return 1;		
@@ -1987,16 +2043,16 @@ ffunc = {
 				return 0;
 			
 			
-			if (field.f[r][c].wall_type === V_WALL)
+			if (field.f[r][c].wallType === V_WALL)
 				return 0;	
 			
-			if (r < 8 && field.f[r + 1][c].wall_type === V_WALL)
+			if (r < 8 && field.f[r + 1][c].wallType === V_WALL)
 				return 0;
 						
-			if (field.f[r][c - 1].wall_type === V_WALL)
+			if (field.f[r][c - 1].wallType === V_WALL)
 				return 0;	
 			
-			if (r < 8 && field.f[r + 1][c - 1].wall_type === V_WALL)
+			if (r < 8 && field.f[r + 1][c - 1].wallType === V_WALL)
 				return 0;
 			
 			return 1;			
@@ -2014,16 +2070,16 @@ ffunc = {
 				return 0;
 			
 			
-			if (field.f[r][c + 1].wall_type === V_WALL)
+			if (field.f[r][c + 1].wallType === V_WALL)
 				return 0;	
 			
-			if (r < 8 && field.f[r + 1][c + 1].wall_type === V_WALL)
+			if (r < 8 && field.f[r + 1][c + 1].wallType === V_WALL)
 				return 0;
 						
-			if (field.f[r][c + 2].wall_type === V_WALL)
+			if (field.f[r][c + 2].wallType === V_WALL)
 				return 0;	
 			
-			if (r < 8 && field.f[r + 1][c + 2].wall_type === V_WALL)
+			if (r < 8 && field.f[r + 1][c + 2].wallType === V_WALL)
 				return 0;
 			
 			return 1;				
@@ -2034,8 +2090,8 @@ ffunc = {
 			if(this.up_w(field,r,c)===0) return 0;
 			if (field.f[r-1][c].player === 0) return 0;				
 			if (r===1) return 1;			
-			if(field.f[r-1][c].wall_type === H_WALL) return 1;			
-			if(c<8&&field.f[r-1][c+1].wall_type === H_WALL) return 1;
+			if(field.f[r-1][c].wallType === H_WALL) return 1;			
+			if(c<8&&field.f[r-1][c+1].wallType === H_WALL) return 1;
 			return 0;			
 		},
 		
@@ -2043,8 +2099,8 @@ ffunc = {
 			if(this.down_w(field,r,c)===0) return 0;
 			if (field.f[r+1][c].player === 0) return 0;				
 			if (r===7) return 1;			
-			if(field.f[r+2][c].wall_type === H_WALL) return 1;			
-			if(c<8&&field.f[r+2][c+1].wall_type === H_WALL) return 1;
+			if(field.f[r+2][c].wallType === H_WALL) return 1;			
+			if(c<8&&field.f[r+2][c+1].wallType === H_WALL) return 1;
 			return 0;			
 		},
 		
@@ -2052,8 +2108,8 @@ ffunc = {
 			if(this.left_w(field,r,c)===0) return 0;
 			if (field.f[r][c-1].player === 0) return 0;				
 			if (c===1) return 1;			
-			if(field.f[r][c-1].wall_type === V_WALL) return 1;			
-			if(r<8&&field.f[r+1][c-1].wall_type === V_WALL) return 1;
+			if(field.f[r][c-1].wallType === V_WALL) return 1;			
+			if(r<8&&field.f[r+1][c-1].wallType === V_WALL) return 1;
 			return 0;			
 			
 		},
@@ -2062,8 +2118,8 @@ ffunc = {
 			if(this.right_w(field,r,c)===0) return 0;
 			if (field.f[r][c+1].player === 0) return 0;				
 			if (c===7) return 1;			
-			if(field.f[r][c+2].wall_type === V_WALL) return 1;			
-			if(r<8&&field.f[r+1][c+2].wall_type === V_WALL) return 1;
+			if(field.f[r][c+2].wallType === V_WALL) return 1;			
+			if(r<8&&field.f[r+1][c+2].wallType === V_WALL) return 1;
 			return 0;			
 		},
 								
@@ -2075,17 +2131,17 @@ ffunc = {
 			if (tc < 0)	return 0;		
 			if (tr < 0)	return 0;	
 			
-			if (field.f[r][c].wall_type === V_WALL) return 0;				
-			if (field.f[r][c].wall_type === H_WALL) return 0;	
+			if (field.f[r][c].wallType === V_WALL) return 0;				
+			if (field.f[r][c].wallType === H_WALL) return 0;	
 
 			const up_blocked=this.blocked_opp_up(field, r, c);
 			const left_blocked=this.blocked_opp_left(field, r, c);
 			
 			if (up_blocked===0 && left_blocked===0) return 0;
 			
-			if (field.f?.[r]?.[tc].wall_type === H_WALL&&field.f?.[r]?.[c+1]?.wall_type === H_WALL) return 0;	
-			if (field.f?.[tr]?.[c].wall_type === V_WALL&&field.f?.[r+1]?.[c].wall_type === V_WALL) return 0;	
-			if (field.f?.[r]?.[tc].wall_type === H_WALL&&field.f?.[tr]?.[c].wall_type === V_WALL) return 0;	
+			if (field.f?.[r]?.[tc].wallType === H_WALL&&field.f?.[r]?.[c+1]?.wallType === H_WALL) return 0;	
+			if (field.f?.[tr]?.[c].wallType === V_WALL&&field.f?.[r+1]?.[c].wallType === V_WALL) return 0;	
+			if (field.f?.[r]?.[tc].wallType === H_WALL&&field.f?.[tr]?.[c].wallType === V_WALL) return 0;	
 					
 			return 1;			
 		},
@@ -2098,17 +2154,17 @@ ffunc = {
 			if (tc > 8)	return 0;		
 			if (tr < 0)	return 0;							
 			
-			if (field.f[r][tc].wall_type === V_WALL) return 0;				
-			if (field.f[r][tc].wall_type === H_WALL) return 0;	
+			if (field.f[r][tc].wallType === V_WALL) return 0;				
+			if (field.f[r][tc].wallType === H_WALL) return 0;	
 
 			const up_blocked=this.blocked_opp_up(field, r, c);
 			const right_blocked=this.blocked_opp_right(field, r, c);
 			
 			if (up_blocked===0 && right_blocked===0) return 0;
 			
-			if (field.f?.[r]?.[c].wall_type === H_WALL&&field.f?.[r]?.[tc+1]?.wall_type === H_WALL) return 0;	
-			if (field.f?.[tr]?.[tc].wall_type === V_WALL&&field.f?.[r+1]?.[tc].wall_type === V_WALL) return 0;	
-			if (field.f?.[tr]?.[tc].wall_type === V_WALL&&field.f?.[r]?.[tc+1]?.wall_type === H_WALL) return 0;	
+			if (field.f?.[r]?.[c].wallType === H_WALL&&field.f?.[r]?.[tc+1]?.wallType === H_WALL) return 0;	
+			if (field.f?.[tr]?.[tc].wallType === V_WALL&&field.f?.[r+1]?.[tc].wallType === V_WALL) return 0;	
+			if (field.f?.[tr]?.[tc].wallType === V_WALL&&field.f?.[r]?.[tc+1]?.wallType === H_WALL) return 0;	
 			
 			return 1;			
 		},	
@@ -2121,17 +2177,17 @@ ffunc = {
 			if (tc < 0)	return 0;		
 			if (tr > 8)	return 0;	
 			
-			if (field.f[tr][c].wall_type === V_WALL) return 0;				
-			if (field.f[tr][c].wall_type === H_WALL) return 0;	
+			if (field.f[tr][c].wallType === V_WALL) return 0;				
+			if (field.f[tr][c].wallType === H_WALL) return 0;	
 
 			const left_blocked=this.blocked_opp_left(field, r, c);
 			const down_blocked=this.blocked_opp_down(field, r, c);
 			
 			if (left_blocked===0 && down_blocked===0) return 0;
 			
-			if (field.f?.[r]?.[c].wall_type===V_WALL&&field.f?.[tr+1]?.[c].wall_type===V_WALL) return 0;	
-			if (field.f?.[tr]?.[c].wall_type===H_WALL&&field.f?.[tr]?.[c-1]?.wall_type===H_WALL) return 0;	
-			if (field.f?.[tr]?.[tc].wall_type===H_WALL&&field.f?.[tr+1]?.[c].wall_type===V_WALL) return 0;
+			if (field.f?.[r]?.[c].wallType===V_WALL&&field.f?.[tr+1]?.[c].wallType===V_WALL) return 0;	
+			if (field.f?.[tr]?.[c].wallType===H_WALL&&field.f?.[tr]?.[c-1]?.wallType===H_WALL) return 0;	
+			if (field.f?.[tr]?.[tc].wallType===H_WALL&&field.f?.[tr+1]?.[c].wallType===V_WALL) return 0;
 			
 			return 1;
 		},		
@@ -2144,17 +2200,17 @@ ffunc = {
 			if (tc > 8)	return 0;		
 			if (tr > 8)	return 0;	
 			
-			if (field.f[tr][tc].wall_type === V_WALL) return 0;				
-			if (field.f[tr][tc].wall_type === H_WALL) return 0;	
+			if (field.f[tr][tc].wallType === V_WALL) return 0;				
+			if (field.f[tr][tc].wallType === H_WALL) return 0;	
 
 			const right_blocked=this.blocked_opp_right(field, r, c);
 			const down_blocked=this.blocked_opp_down(field, r, c);
 			
 			if (right_blocked===0 && down_blocked===0) return 0;
 			
-			if (field.f?.[tr]?.[c].wall_type===H_WALL&&field.f?.[tr]?.[tc+1]?.wall_type===H_WALL) return 0;	
-			if (field.f?.[r]?.[tc].wall_type===V_WALL&&field.f?.[tr+1]?.[tc].wall_type===V_WALL) return 0;	
-			if (field.f?.[tr+1]?.[tc].wall_type===V_WALL&&field.f?.[tr]?.[tc+1]?.wall_type===H_WALL) return 0;	
+			if (field.f?.[tr]?.[c].wallType===H_WALL&&field.f?.[tr]?.[tc+1]?.wallType===H_WALL) return 0;	
+			if (field.f?.[r]?.[tc].wallType===V_WALL&&field.f?.[tr+1]?.[tc].wallType===V_WALL) return 0;	
+			if (field.f?.[tr+1]?.[tc].wallType===V_WALL&&field.f?.[tr]?.[tc+1]?.wallType===H_WALL) return 0;	
 			
 			return 1;			
 		},			
@@ -2167,10 +2223,10 @@ ffunc = {
 			
 			if (tc < 0)	return 0;			
 									
-			if (field.f[r][c].wall_type === V_WALL)
+			if (field.f[r][c].wallType === V_WALL)
 				return 0;	
 			
-			if (tr < 8 && field.f[tr+1][c].wall_type === V_WALL)
+			if (tr < 8 && field.f[tr+1][c].wallType === V_WALL)
 				return 0;
 			
 			return 1;
@@ -2184,10 +2240,10 @@ ffunc = {
 			if (tc > 8)	return 0;	
 			
 			
-			if (field.f[tr][tc].wall_type === V_WALL)
+			if (field.f[tr][tc].wallType === V_WALL)
 				return 0;	
 			
-			if (tr < 8 && field.f[tr+1][tc].wall_type === V_WALL)
+			if (tr < 8 && field.f[tr+1][tc].wallType === V_WALL)
 				return 0;
 			
 			return 1;
@@ -2201,10 +2257,10 @@ ffunc = {
 
 			if (tr < 0)	return 0;	
 			
-			if (field.f[r][c].wall_type === H_WALL)
+			if (field.f[r][c].wallType === H_WALL)
 				return 0;	
 			
-			if (c < 8 && field.f[r][c + 1].wall_type === H_WALL)
+			if (c < 8 && field.f[r][c + 1].wallType === H_WALL)
 				return 0;
 			
 			return 1;
@@ -2218,10 +2274,10 @@ ffunc = {
 
 			if (tr > 8)	return 0;	
 
-			if (field.f[tr][c].wall_type === H_WALL)
+			if (field.f[tr][c].wallType === H_WALL)
 				return 0;	
 			
-			if (c < 8 && field.f[tr][c + 1].wall_type === H_WALL)
+			if (c < 8 && field.f[tr][c + 1].wallType === H_WALL)
 				return 0;
 			
 			return 1;
@@ -2431,7 +2487,7 @@ game = {
 		//включаем кнопки так как они были отключены в туториале
 		objects.move_confirm_btn.interactive=true;
 		objects.move_decline_btn.interactive=true;
-		
+				
 		//закрываем то что открыто
 		if (bot_player.on) bot_player.silent_stop()		
 		if (objects.chat_cont.visible) chat.close()			
@@ -2570,7 +2626,7 @@ game = {
 		objects.stop_bot_btn.visible=false;
 		
 		//убираем ходы если они остались
-		this.show_my_moves(0)
+		this.showMyMoves(0)
 				
 		opp_data.uid=''
 						
@@ -2615,7 +2671,7 @@ game = {
 		//координаты указателя на игровой доске
 		const _c = Math.floor(9*(mx-objects.field.x-FIELD_MARGIN_X)/450)
 		const _r = Math.floor(9*(my-objects.field.y-FIELD_MARGIN_Y)/450)
-		const _id = _c + _r * 8;
+		const _id = _c + _r * 8
 		let p = this.field.pos[MY_ID]; p ={r:p.r, c:p.c};
 		
 		const player_cell_selected = (p.r === _r && p.c === _c);
@@ -2630,7 +2686,7 @@ game = {
 				this.decline_move();
 					
 			this.selected = 'me';	
-			this.show_my_moves(1);		
+			this.showMyMoves(1);		
 			
 			//обработка состояния когда выделен игрок
 			some_process.player_selected_processing=this.player_selected_processing;			
@@ -2643,7 +2699,7 @@ game = {
 			//опять нажали на ту же ячейку
 			if (player_cell_selected === true) {
 				this.selected = null;				
-				this.show_my_moves(0);					
+				this.showMyMoves(0);					
 				return;
 			}
 						
@@ -2653,6 +2709,12 @@ game = {
 				pmsg.add({t:['Сюда нелья ходить','Invalid move'][LANG]})
 				return;			
 			}
+			
+			//for alpha project		
+			const minField=ffunc.getMinFieldAlpha(this.field)
+			movesAlpha.push({f:minField,type:'move',r0:p.r, c0:p.c,r1:_r, c1:_c})	
+				
+			
 
 			sound.play('checker_tap');			
 						
@@ -2660,13 +2722,13 @@ game = {
 			this.selected = null
 
 			//убираем варианты движения
-			this.show_my_moves(0);	
+			this.showMyMoves(0);	
 			
 			//плавно переставляем и ждем завершения
 			await this.update_player_pos(objects.my_icon, p.r, p.c, _r, _c)	
 			
 			//обновляем движение на поле
-			ffunc.make_move(this.field, p.r, p.c, _r , _c )
+			ffunc.makeMove(this.field, p.r, p.c,_r,_c)
 			
 			//обновляем поле
 			ffunc.draw(this.field);		
@@ -2729,12 +2791,11 @@ game = {
 	confirm_move(){
 		
 		//короткое обращение
-		let pw = this.pending_wall;
-			
-		
+		let pw = this.pending_wall;			
+				
 		//создаем поле для проверки блокировки оппонента и игрока
 		let pf = JSON.parse(JSON.stringify(this.field));
-		pf.f[pw.r][pw.c].wall_type = pw.wall_type;
+		pf.f[pw.r][pw.c].wallType = pw.wallType;
 		
 		if (ffunc.blocked_way(pf, pf.pos[OPP_ID].r, pf.pos[OPP_ID].c, ROW8, 1) === 1) {
 			pmsg.add({t:['Нельзя полностью блокировать соперника','Cannot completely block opponent'][LANG]});
@@ -2743,7 +2804,7 @@ game = {
 		}	
 		
 		pf = JSON.parse(JSON.stringify(this.field));
-		pf.f[pw.r][pw.c].wall_type = pw.wall_type;
+		pf.f[pw.r][pw.c].wallType = pw.wallType;
 		
 		if (ffunc.blocked_way(pf, pf.pos[MY_ID].r, pf.pos[MY_ID].c, ROW0, 1) === 1) {
 			sound.play('locked')
@@ -2751,18 +2812,23 @@ game = {
 			return;
 		}
 		
+		//for alpha project		
+		const minField=ffunc.getMinFieldAlpha(this.field)
+		movesAlpha.push({f:minField,type:'wall', r:pw.r, c:pw.c, wallType:pw.wallType})	
+		
 		sound.play('place_wall');
-		const tar_cell=this.field.f[pw.r][pw.c];
-		tar_cell.wall_type = pw.wall_type;
-		tar_cell.wall_owner = MY_ID;
-		
-		
+		const tarCell=this.field.f[pw.r][pw.c];
+		tarCell.wallType = pw.wallType;
+		tarCell.wallOwner = MY_ID;
+				
 		//уменьшаем кол-во стен
 		this.field.pos[MY_ID].walls--;
 		objects.my_walls.text = ['Стены: ','Walls: '][LANG]+this.field.pos[MY_ID].walls;	
 		
 		//отправляем ход сопернику перевернув
-		this.process_move({type: 'wall', r: 9 - pw.r, c: 9 - pw.c, wall_type: pw.wall_type});
+		this.process_move({type: 'wall', r: 9 - pw.r, c: 9 - pw.c, wallType: pw.wallType});
+				
+
 				
 		pw.sprite.visible = false;
 		
@@ -2914,7 +2980,7 @@ game = {
 				w_spr.y = r * 50 + objects.field.y + FIELD_MARGIN_Y;				
 				w_spr.x = c * 50 + objects.field.x + FIELD_MARGIN_X;
 
-				this.pending_wall = {r: r, c: c, wall_type: wp[0], sprite: w_spr};
+				this.pending_wall = {r, c, wallType: wp[0], sprite: w_spr};
 				sound.play('iter_wall');
 				return 1;
 			}			
@@ -2924,7 +2990,7 @@ game = {
 		return 0
 	},
 			
-	show_my_moves(show){
+	showMyMoves(show){
 				
 		if (show===0) {
 			objects.move_opt_cont.visible=false;
@@ -2957,7 +3023,7 @@ game = {
 			sound.play('checker_tap');
 			let p = this.field.pos[OPP_ID];			
 			await this.update_player_pos(objects.opp_icon, data.r0, data.c0, data.r1, data.c1);			
-			ffunc.make_move(this.field, data.r0, data.c0, data.r1, data.c1)
+			ffunc.makeMove(this.field, data.r0, data.c0, data.r1, data.c1)
 			sound.play('checker_tap');
 		}
 		
@@ -2966,9 +3032,9 @@ game = {
 			sound.play('place_wall');
 			
 			//устанаваем полученную стену в наше поле
-			const tar_cell=this.field.f[data.r][data.c];
-			tar_cell.wall_type = data.wall_type;
-			tar_cell.wall_owner = OPP_ID;
+			const tarCell=this.field.f[data.r][data.c];
+			tarCell.wallType = data.wallType;
+			tarCell.wallOwner = OPP_ID;
 			
 			//обновляем кол-во стен
 			this.field.pos[OPP_ID].walls--;
@@ -3108,15 +3174,15 @@ game_watching={
 		ffunc.init(this.field);	
 		for (let r = 0; r < 9; r++ ){
 			for (let c = 0; c < 9; c++ ){
-				const wall_type=+data.f_str[i];					
-				if (wall_type>0) {
+				const wallType=+data.f_str[i];					
+				if (wallType>0) {
 					
 					if(data.uid===this.anchor_uid){			
-						this.field.f[r][c].wall_type=wall_type;		
-						this.field.f[r][c].wall_owner=0;	
+						this.field.f[r][c].wallType=wallType;		
+						this.field.f[r][c].wallOwner=0;	
 					} else {
-						this.field.f[9-r][9-c].wall_type=wall_type;	
-						this.field.f[9-r][9-c].wall_owner=0;	
+						this.field.f[9-r][9-c].wallType=wallType;	
+						this.field.f[9-r][9-c].wallOwner=0;	
 					}						
 				}
 				i++;
@@ -6363,7 +6429,7 @@ async function init_game_env(lng) {
 	window.addEventListener("resize", resize);
 
     //создаем спрайты и массивы спрайтов и запускаем первую часть кода
-    for (var i = 0; i < load_list.length; i++) {
+    for (let i = 0; i < load_list.length; i++) {
         const obj_class = load_list[i].class;
         const obj_name = load_list[i].name;
 		console.log('Processing: ' + obj_name)
@@ -6392,7 +6458,7 @@ async function init_game_env(lng) {
     }
 
     //обрабатываем вторую часть кода в объектах
-    for (var i = 0; i < load_list.length; i++) {
+    for (let i = 0; i < load_list.length; i++) {
         const obj_class = load_list[i].class;
         const obj_name = load_list[i].name;
 		console.log('Processing: ' + obj_name)
@@ -6430,14 +6496,9 @@ async function init_game_env(lng) {
 
 	//запускаем главный цикл
 	main_loop.start()
-
-
-	//показыаем основное меню
-
-
 		
 	//получаем остальные данные об игроке
-	let other_data = await fbs_once("players/"+my_data.uid)
+	const other_data = await fbs_once("players/"+my_data.uid)
 
 	//делаем защиту от неопределенности
 	my_data.rating = (other_data?.rating) || 1400;	
@@ -6517,9 +6578,10 @@ async function init_game_env(lng) {
 	SERVER_TM||=await my_ws.get_tms()
 	
 	//ждем загрузки чата
-	await chat.init();	
-
-
+	await Promise.race([
+		chat.init(),
+		new Promise(resolve=> setTimeout(() => {console.log('chat is not loaded!');resolve()}, 5000))
+	]);
 
 	if (game_platform==='CRAZYGAMES')
 		window.CrazyGames.SDK.game.loadingStop();
@@ -6543,14 +6605,7 @@ async function init_game_env(lng) {
 	  } else {
 		connected = 0;
 	  }
-	});
-	
-	
-
-
-
-
-
+	})
 }
 
 language_dialog = {

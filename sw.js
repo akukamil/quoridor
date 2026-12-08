@@ -58,8 +58,8 @@ ffunc = {
 			field.f.push([{},{},{},{},{},{},{},{},{}]);
 			
 			for (let c = 0; c < 9; c++ ) {				
-				field.f[r][c].wall_type = 0;
-				field.f[r][c].wall_owner = 0;
+				field.f[r][c].wallType = 0;
+				field.f[r][c].wallOwner = 0;
 				field.f[r][c].visited = 0;					
 				field.f[r][c].player = 0;	
 			}
@@ -80,7 +80,7 @@ ffunc = {
 		let data_str="";
 		for (let r = 0; r < 9; r++ )
 			for (let c = 0; c < 9; c++ )
-				data_str+=field.f[r][c].wall_type;
+				data_str+=field.f[r][c].wallType;
 
 		data_str+=field.pos['1'].r;
 		data_str+=field.pos['1'].c;
@@ -124,10 +124,10 @@ ffunc = {
 				const cell = field.f[r][c];
 				const wall=objects.walls[wall_iter];
 				
-				if (cell.wall_type === V_WALL) {	
+				if (cell.wallType === V_WALL) {	
 					wall.height=140;
 					wall.width=40;
-					wall.tint=[0xaaaaaa,0xffffff,0xff7777][cell.wall_owner];
+					wall.tint=[0xaaaaaa,0xffffff,0xff7777][cell.wallOwner];
 					wall.x = objects.field.x + FIELD_MARGIN_X + c * 50;
 					wall.y = objects.field.y + FIELD_MARGIN_Y + r * 50;
 					wall.texture=assets.v_wall;										
@@ -135,10 +135,10 @@ ffunc = {
 					wall_iter++;
 				}
 				
-				if (cell.wall_type === H_WALL) {
+				if (cell.wallType === H_WALL) {
 					wall.height=40;
 					wall.width=140;
-					wall.tint=[0xaaaaaa,0xffffff,0xff7777][cell.wall_owner];
+					wall.tint=[0xaaaaaa,0xffffff,0xff7777][cell.wallOwner];
 					wall.x = objects.field.x + FIELD_MARGIN_X + c * 50;
 					wall.y = objects.field.y + FIELD_MARGIN_Y + r * 50;
 					wall.texture=assets.h_wall;					
@@ -163,21 +163,21 @@ ffunc = {
 	
 	check_if_wall_block(field, wr, wc, wtype) {
 		
-		field.f[wr][wc].wall_type = wtype;
+		field.f[wr][wc].wallType = wtype;
 		
 		if (this.blocked_way(field, field.pos[OPP_ID].r, field.pos[OPP_ID].c, ROW8, 1) === 1) {
-			field.f[wr][wc].wall_type = 0;
+			field.f[wr][wc].wallType = 0;
 			//console.log('blocked opp');
 			return 1;			
 		}
 		
 		if (this.blocked_way(field, field.pos[MY_ID].r, field.pos[MY_ID].c, ROW0, 1) === 1) {
-			field.f[wr][wc].wall_type = 0;
+			field.f[wr][wc].wallType = 0;
 			//console.log('blocked me');
 			return 1;			
 		}
 		
-		field.f[wr][wc].wall_type = 0;
+		field.f[wr][wc].wallType = 0;
 		return 0;
 		
 	},
@@ -185,48 +185,48 @@ ffunc = {
 	get_random_wall_with_block_check( field, player_id ) {
 		
 		if (field.pos[player_id].walls === 0)
-			return {type : 'wall', r: 0, c: 0, wall_type: -1};	
+			return {type : 'wall', r: 0, c: 0, wallType: -1};	
 		
 		for (let i = 0 ; i < 1000 ; i++) {
 			
-			let wall_type = Math.random() > 0.5 ? V_WALL : H_WALL;
+			let wallType = Math.random() > 0.5 ? V_WALL : H_WALL;
 			let r = irnd(1,8);
 			let c = irnd(1,8);
-			let check = this.check_new_wall(field, r, c, wall_type);
+			let check = this.check_new_wall(field, r, c, wallType);
 			
 			if (check === 1) {								
-				let blocked = this.check_if_wall_block(field, r, c, wall_type);
+				let blocked = this.check_if_wall_block(field, r, c, wallType);
 				if (blocked !== 1)
-					return {type : 'wall', r: r, c: c, wall_type: wall_type};
+					return {type : 'wall', r: r, c: c, wallType: wallType};
 			}			
 		}
 		
-		return {type : 'wall', r: 0, c: 0, wall_type: -1};	
+		return {type : 'wall', r: 0, c: 0, wallType: -1};	
 		
 	},
 	
 	get_random_wall( field, player_id ) {
 		
 		if (field.pos[player_id].walls === 0)
-			return {type : 'wall', r: 0, c: 0, wall_type: -1};	
+			return {type : 'wall', r: 0, c: 0, wallType: -1};	
 		
 		for (let i = 0 ; i < 1000 ; i++) {
 			
-			let wall_type = Math.random() > 0.5 ? V_WALL : H_WALL;
+			let wallType = Math.random() > 0.5 ? V_WALL : H_WALL;
 			let r = irnd(1,8);
 			let c = irnd(1,8);
-			let check = this.check_new_wall(field, r, c, wall_type);
+			let check = this.check_new_wall(field, r, c, wallType);
 			
 			if (check === 1) 							
-				return {type : 'wall', r: r, c: c, wall_type: wall_type};
+				return {type : 'wall', r: r, c: c, wallType: wallType};
 
 		}
 		
-		return {type : 'wall', r: 0, c: 0, wall_type: -1};	
+		return {type : 'wall', r: 0, c: 0, wallType: -1};	
 		
 	},
 		
-	check_new_wall(field, r, c, wall_type) {
+	check_new_wall(field, r, c, wallType) {
 		
 		if (c < 1)	return 0;		
 		if (r < 1)	return 0;		
@@ -234,28 +234,28 @@ ffunc = {
 		if (r > 8)	return 0;
 		
 		//если какая-то стена уже есть на этом месте
-		if (field.f[r][c].wall_type !== 0)	return 0;
+		if (field.f[r][c].wallType !== 0)	return 0;
 		
-		if (wall_type === H_WALL) {			
+		if (wallType === H_WALL) {			
 			if (c === 8) {
-				if (field.f[r][c-1].wall_type === H_WALL)
+				if (field.f[r][c-1].wallType === H_WALL)
 					return 0;
 			}
 			else
 			{
-				if (field.f[r][c-1].wall_type === H_WALL || field.f[r][c+1].wall_type === H_WALL)
+				if (field.f[r][c-1].wallType === H_WALL || field.f[r][c+1].wallType === H_WALL)
 					return 0;				
 			}
 		}		
 		else
 		{
 			if (r === 8) {
-				if (field.f[r-1][c].wall_type === V_WALL)
+				if (field.f[r-1][c].wallType === V_WALL)
 					return 0;
 			}
 			else
 			{
-				if (field.f[r-1][c].wall_type === V_WALL || field.f[r+1][c].wall_type === V_WALL)
+				if (field.f[r-1][c].wallType === V_WALL || field.f[r+1][c].wallType === V_WALL)
 					return 0;				
 			}
 		}
@@ -338,7 +338,7 @@ ffunc = {
 		
 		
 		//если стены нельзя поставить
-		if ( new_wall_data.wall_type === -1 ) {			
+		if ( new_wall_data.wallType === -1 ) {			
 	
 			if (moves.length > 0) {			
 				let move_id = irnd(0, moves.length - 1);
@@ -377,7 +377,7 @@ ffunc = {
 			
 			for (let c = 0; c < 9; c++ ) {
 				
-				if (field.f[r][c].wall_type >0)
+				if (field.f[r][c].wallType >0)
 					walls_num++;
 				
 			}				
@@ -431,7 +431,7 @@ ffunc = {
 		if (move_data.type === 'wall') {
 			
 			//устанаваем полученную стену в наше поле
-			field.f[move_data.r][move_data.c].wall_type = move_data.wall_type;
+			field.f[move_data.r][move_data.c].wallType = move_data.wallType;
 			field.pos[player_id].walls--;			
 		}
 		
@@ -466,10 +466,10 @@ ffunc = {
 			if (field.f[tr][tc].player > 0)
 				return 0;						
 			
-			if (field.f[r][c].wall_type === V_WALL)
+			if (field.f[r][c].wallType === V_WALL)
 				return 0;	
 			
-			if (tr < 8 && field.f[tr+1][c].wall_type === V_WALL)
+			if (tr < 8 && field.f[tr+1][c].wallType === V_WALL)
 				return 0;
 			
 			return 1;
@@ -487,10 +487,10 @@ ffunc = {
 			if (field.f[tr][tc].player > 0)
 				return 0;		
 			
-			if (field.f[tr][tc].wall_type === V_WALL)
+			if (field.f[tr][tc].wallType === V_WALL)
 				return 0;	
 			
-			if (tr < 8 && field.f[tr+1][tc].wall_type === V_WALL)
+			if (tr < 8 && field.f[tr+1][tc].wallType === V_WALL)
 				return 0;
 			
 			return 1;
@@ -509,10 +509,10 @@ ffunc = {
 			if (field.f[tr][tc].player > 0)
 				return 0;		
 			
-			if (field.f[r][c].wall_type === H_WALL)
+			if (field.f[r][c].wallType === H_WALL)
 				return 0;	
 			
-			if (c < 8 && field.f[r][c + 1].wall_type === H_WALL)
+			if (c < 8 && field.f[r][c + 1].wallType === H_WALL)
 				return 0;
 			
 			return 1;
@@ -531,10 +531,10 @@ ffunc = {
 			if (field.f[tr][tc].player > 0)
 				return 0;		
 			
-			if (field.f[r + 1][c].wall_type === H_WALL)
+			if (field.f[r + 1][c].wallType === H_WALL)
 				return 0;	
 			
-			if (c < 8 && field.f[r + 1][c + 1].wall_type === H_WALL)
+			if (c < 8 && field.f[r + 1][c + 1].wallType === H_WALL)
 				return 0;
 			
 			return 1;
@@ -552,16 +552,16 @@ ffunc = {
 				return 0;
 			
 			
-			if (field.f[r][c].wall_type === H_WALL)
+			if (field.f[r][c].wallType === H_WALL)
 				return 0;	
 			
-			if (c < 8 && field.f[r][c + 1].wall_type === H_WALL)
+			if (c < 8 && field.f[r][c + 1].wallType === H_WALL)
 				return 0;
 			
-			if (field.f[r - 1][c].wall_type === H_WALL)
+			if (field.f[r - 1][c].wallType === H_WALL)
 				return 0;	
 			
-			if (c < 8 && field.f[r - 1][c + 1].wall_type === H_WALL)
+			if (c < 8 && field.f[r - 1][c + 1].wallType === H_WALL)
 				return 0;
 			
 			return 1;		
@@ -579,16 +579,16 @@ ffunc = {
 				return 0;
 			
 			
-			if (field.f[r + 1][c].wall_type === H_WALL)
+			if (field.f[r + 1][c].wallType === H_WALL)
 				return 0;	
 			
-			if (c < 8 && field.f[r + 1][c + 1].wall_type === H_WALL)
+			if (c < 8 && field.f[r + 1][c + 1].wallType === H_WALL)
 				return 0;
 			
-			if (field.f[r + 2][c].wall_type === H_WALL)
+			if (field.f[r + 2][c].wallType === H_WALL)
 				return 0;	
 			
-			if (c < 8 && field.f[r + 2][c + 1].wall_type === H_WALL)
+			if (c < 8 && field.f[r + 2][c + 1].wallType === H_WALL)
 				return 0;
 			
 			return 1;		
@@ -606,16 +606,16 @@ ffunc = {
 				return 0;
 			
 			
-			if (field.f[r][c].wall_type === V_WALL)
+			if (field.f[r][c].wallType === V_WALL)
 				return 0;	
 			
-			if (r < 8 && field.f[r + 1][c].wall_type === V_WALL)
+			if (r < 8 && field.f[r + 1][c].wallType === V_WALL)
 				return 0;
 						
-			if (field.f[r][c - 1].wall_type === V_WALL)
+			if (field.f[r][c - 1].wallType === V_WALL)
 				return 0;	
 			
-			if (r < 8 && field.f[r + 1][c - 1].wall_type === V_WALL)
+			if (r < 8 && field.f[r + 1][c - 1].wallType === V_WALL)
 				return 0;
 			
 			return 1;			
@@ -633,16 +633,16 @@ ffunc = {
 				return 0;
 			
 			
-			if (field.f[r][c + 1].wall_type === V_WALL)
+			if (field.f[r][c + 1].wallType === V_WALL)
 				return 0;	
 			
-			if (r < 8 && field.f[r + 1][c + 1].wall_type === V_WALL)
+			if (r < 8 && field.f[r + 1][c + 1].wallType === V_WALL)
 				return 0;
 						
-			if (field.f[r][c + 2].wall_type === V_WALL)
+			if (field.f[r][c + 2].wallType === V_WALL)
 				return 0;	
 			
-			if (r < 8 && field.f[r + 1][c + 2].wall_type === V_WALL)
+			if (r < 8 && field.f[r + 1][c + 2].wallType === V_WALL)
 				return 0;
 			
 			return 1;				
@@ -653,8 +653,8 @@ ffunc = {
 			if(this.up_w(field,r,c)===0) return 0;
 			if (field.f[r-1][c].player === 0) return 0;				
 			if (r===1) return 1;			
-			if(field.f[r-1][c].wall_type === H_WALL) return 1;			
-			if(c<8&&field.f[r-1][c+1].wall_type === H_WALL) return 1;
+			if(field.f[r-1][c].wallType === H_WALL) return 1;			
+			if(c<8&&field.f[r-1][c+1].wallType === H_WALL) return 1;
 			return 0;			
 		},
 		
@@ -662,8 +662,8 @@ ffunc = {
 			if(this.down_w(field,r,c)===0) return 0;
 			if (field.f[r+1][c].player === 0) return 0;				
 			if (r===7) return 1;			
-			if(field.f[r+2][c].wall_type === H_WALL) return 1;			
-			if(c<8&&field.f[r+2][c+1].wall_type === H_WALL) return 1;
+			if(field.f[r+2][c].wallType === H_WALL) return 1;			
+			if(c<8&&field.f[r+2][c+1].wallType === H_WALL) return 1;
 			return 0;			
 		},
 		
@@ -671,8 +671,8 @@ ffunc = {
 			if(this.left_w(field,r,c)===0) return 0;
 			if (field.f[r][c-1].player === 0) return 0;				
 			if (c===1) return 1;			
-			if(field.f[r][c-1].wall_type === V_WALL) return 1;			
-			if(r<8&&field.f[r+1][c-1].wall_type === V_WALL) return 1;
+			if(field.f[r][c-1].wallType === V_WALL) return 1;			
+			if(r<8&&field.f[r+1][c-1].wallType === V_WALL) return 1;
 			return 0;			
 			
 		},
@@ -681,8 +681,8 @@ ffunc = {
 			if(this.right_w(field,r,c)===0) return 0;
 			if (field.f[r][c+1].player === 0) return 0;				
 			if (c===7) return 1;			
-			if(field.f[r][c+2].wall_type === V_WALL) return 1;			
-			if(r<8&&field.f[r+1][c+2].wall_type === V_WALL) return 1;
+			if(field.f[r][c+2].wallType === V_WALL) return 1;			
+			if(r<8&&field.f[r+1][c+2].wallType === V_WALL) return 1;
 			return 0;			
 		},
 								
@@ -694,17 +694,17 @@ ffunc = {
 			if (tc < 0)	return 0;		
 			if (tr < 0)	return 0;	
 			
-			if (field.f[r][c].wall_type === V_WALL) return 0;				
-			if (field.f[r][c].wall_type === H_WALL) return 0;	
+			if (field.f[r][c].wallType === V_WALL) return 0;				
+			if (field.f[r][c].wallType === H_WALL) return 0;	
 
 			const up_blocked=this.blocked_opp_up(field, r, c);
 			const left_blocked=this.blocked_opp_left(field, r, c);
 			
 			if (up_blocked===0 && left_blocked===0) return 0;
 			
-			if (field.f?.[r]?.[tc].wall_type === H_WALL&&field.f?.[r]?.[c+1]?.wall_type === H_WALL) return 0;	
-			if (field.f?.[tr]?.[c].wall_type === V_WALL&&field.f?.[r+1]?.[c].wall_type === V_WALL) return 0;	
-			if (field.f?.[r]?.[tc].wall_type === H_WALL&&field.f?.[tr]?.[c].wall_type === V_WALL) return 0;	
+			if (field.f?.[r]?.[tc].wallType === H_WALL&&field.f?.[r]?.[c+1]?.wallType === H_WALL) return 0;	
+			if (field.f?.[tr]?.[c].wallType === V_WALL&&field.f?.[r+1]?.[c].wallType === V_WALL) return 0;	
+			if (field.f?.[r]?.[tc].wallType === H_WALL&&field.f?.[tr]?.[c].wallType === V_WALL) return 0;	
 					
 			return 1;			
 		},
@@ -717,17 +717,17 @@ ffunc = {
 			if (tc > 8)	return 0;		
 			if (tr < 0)	return 0;							
 			
-			if (field.f[r][tc].wall_type === V_WALL) return 0;				
-			if (field.f[r][tc].wall_type === H_WALL) return 0;	
+			if (field.f[r][tc].wallType === V_WALL) return 0;				
+			if (field.f[r][tc].wallType === H_WALL) return 0;	
 
 			const up_blocked=this.blocked_opp_up(field, r, c);
 			const right_blocked=this.blocked_opp_right(field, r, c);
 			
 			if (up_blocked===0 && right_blocked===0) return 0;
 			
-			if (field.f?.[r]?.[c].wall_type === H_WALL&&field.f?.[r]?.[tc+1]?.wall_type === H_WALL) return 0;	
-			if (field.f?.[tr]?.[tc].wall_type === V_WALL&&field.f?.[r+1]?.[tc].wall_type === V_WALL) return 0;	
-			if (field.f?.[tr]?.[tc].wall_type === V_WALL&&field.f?.[r]?.[tc+1]?.wall_type === H_WALL) return 0;	
+			if (field.f?.[r]?.[c].wallType === H_WALL&&field.f?.[r]?.[tc+1]?.wallType === H_WALL) return 0;	
+			if (field.f?.[tr]?.[tc].wallType === V_WALL&&field.f?.[r+1]?.[tc].wallType === V_WALL) return 0;	
+			if (field.f?.[tr]?.[tc].wallType === V_WALL&&field.f?.[r]?.[tc+1]?.wallType === H_WALL) return 0;	
 			
 			return 1;			
 		},	
@@ -740,17 +740,17 @@ ffunc = {
 			if (tc < 0)	return 0;		
 			if (tr > 8)	return 0;	
 			
-			if (field.f[tr][c].wall_type === V_WALL) return 0;				
-			if (field.f[tr][c].wall_type === H_WALL) return 0;	
+			if (field.f[tr][c].wallType === V_WALL) return 0;				
+			if (field.f[tr][c].wallType === H_WALL) return 0;	
 
 			const left_blocked=this.blocked_opp_left(field, r, c);
 			const down_blocked=this.blocked_opp_down(field, r, c);
 			
 			if (left_blocked===0 && down_blocked===0) return 0;
 			
-			if (field.f?.[r]?.[c].wall_type===V_WALL&&field.f?.[tr+1]?.[c].wall_type===V_WALL) return 0;	
-			if (field.f?.[tr]?.[c].wall_type===H_WALL&&field.f?.[tr]?.[c-1]?.wall_type===H_WALL) return 0;	
-			if (field.f?.[tr]?.[tc].wall_type===H_WALL&&field.f?.[tr+1]?.[c].wall_type===V_WALL) return 0;
+			if (field.f?.[r]?.[c].wallType===V_WALL&&field.f?.[tr+1]?.[c].wallType===V_WALL) return 0;	
+			if (field.f?.[tr]?.[c].wallType===H_WALL&&field.f?.[tr]?.[c-1]?.wallType===H_WALL) return 0;	
+			if (field.f?.[tr]?.[tc].wallType===H_WALL&&field.f?.[tr+1]?.[c].wallType===V_WALL) return 0;
 			
 			return 1;
 		},		
@@ -763,17 +763,17 @@ ffunc = {
 			if (tc > 8)	return 0;		
 			if (tr > 8)	return 0;	
 			
-			if (field.f[tr][tc].wall_type === V_WALL) return 0;				
-			if (field.f[tr][tc].wall_type === H_WALL) return 0;	
+			if (field.f[tr][tc].wallType === V_WALL) return 0;				
+			if (field.f[tr][tc].wallType === H_WALL) return 0;	
 
 			const right_blocked=this.blocked_opp_right(field, r, c);
 			const down_blocked=this.blocked_opp_down(field, r, c);
 			
 			if (right_blocked===0 && down_blocked===0) return 0;
 			
-			if (field.f?.[tr]?.[c].wall_type===H_WALL&&field.f?.[tr]?.[tc+1]?.wall_type===H_WALL) return 0;	
-			if (field.f?.[r]?.[tc].wall_type===V_WALL&&field.f?.[tr+1]?.[tc].wall_type===V_WALL) return 0;	
-			if (field.f?.[tr+1]?.[tc].wall_type===V_WALL&&field.f?.[tr]?.[tc+1]?.wall_type===H_WALL) return 0;	
+			if (field.f?.[tr]?.[c].wallType===H_WALL&&field.f?.[tr]?.[tc+1]?.wallType===H_WALL) return 0;	
+			if (field.f?.[r]?.[tc].wallType===V_WALL&&field.f?.[tr+1]?.[tc].wallType===V_WALL) return 0;	
+			if (field.f?.[tr+1]?.[tc].wallType===V_WALL&&field.f?.[tr]?.[tc+1]?.wallType===H_WALL) return 0;	
 			
 			return 1;			
 		},			
@@ -786,10 +786,10 @@ ffunc = {
 			
 			if (tc < 0)	return 0;			
 									
-			if (field.f[r][c].wall_type === V_WALL)
+			if (field.f[r][c].wallType === V_WALL)
 				return 0;	
 			
-			if (tr < 8 && field.f[tr+1][c].wall_type === V_WALL)
+			if (tr < 8 && field.f[tr+1][c].wallType === V_WALL)
 				return 0;
 			
 			return 1;
@@ -803,10 +803,10 @@ ffunc = {
 			if (tc > 8)	return 0;	
 			
 			
-			if (field.f[tr][tc].wall_type === V_WALL)
+			if (field.f[tr][tc].wallType === V_WALL)
 				return 0;	
 			
-			if (tr < 8 && field.f[tr+1][tc].wall_type === V_WALL)
+			if (tr < 8 && field.f[tr+1][tc].wallType === V_WALL)
 				return 0;
 			
 			return 1;
@@ -820,10 +820,10 @@ ffunc = {
 
 			if (tr < 0)	return 0;	
 			
-			if (field.f[r][c].wall_type === H_WALL)
+			if (field.f[r][c].wallType === H_WALL)
 				return 0;	
 			
-			if (c < 8 && field.f[r][c + 1].wall_type === H_WALL)
+			if (c < 8 && field.f[r][c + 1].wallType === H_WALL)
 				return 0;
 			
 			return 1;
@@ -837,10 +837,10 @@ ffunc = {
 
 			if (tr > 8)	return 0;	
 
-			if (field.f[tr][c].wall_type === H_WALL)
+			if (field.f[tr][c].wallType === H_WALL)
 				return 0;	
 			
-			if (c < 8 && field.f[tr][c + 1].wall_type === H_WALL)
+			if (c < 8 && field.f[tr][c + 1].wallType === H_WALL)
 				return 0;
 			
 			return 1;
@@ -952,8 +952,8 @@ class node_class {
 						
 						const node = new node_class(this.field, player_to_move, this.depth + 1);	
 						if (save_move_data === 1)
-							node.move_data = {type : 'wall', r : r, c : c, wall_type : WALL_ORIENT};	
-						node.field.f[r][c].wall_type = WALL_ORIENT;
+							node.move_data = {type : 'wall', r : r, c : c, wallType : WALL_ORIENT};	
+						node.field.f[r][c].wallType = WALL_ORIENT;
 						this.childs.push(node);
 					}			
 				}				
