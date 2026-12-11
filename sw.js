@@ -749,7 +749,7 @@ ffunc = {
 			if (left_blocked===0 && down_blocked===0) return 0;
 			
 			if (field.f?.[r]?.[c].wallType===V_WALL&&field.f?.[tr+1]?.[c].wallType===V_WALL) return 0;	
-			if (field.f?.[tr]?.[c].wallType===H_WALL&&field.f?.[tr]?.[c-1]?.wallType===H_WALL) return 0;	
+			if (field.f?.[tr]?.[tc].wallType===H_WALL&&field.f?.[tr]?.[c+1]?.wallType===H_WALL) return 0;	
 			if (field.f?.[tr]?.[tc].wallType===H_WALL&&field.f?.[tr+1]?.[c].wallType===V_WALL) return 0;
 			
 			return 1;
