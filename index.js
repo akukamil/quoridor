@@ -2712,7 +2712,8 @@ game = {
 			
 			//for alpha project		
 			const minField=ffunc.getMinFieldAlpha(this.field)
-			movesAlpha.push({f:minField,type:'move',r0:p.r, c0:p.c,r1:_r, c1:_c})	
+			const myWallsNum=this.field.pos[MY_ID].walls
+			movesAlpha.push({f:minField,type:'move',myWallsNum,r0:p.r, c0:p.c,r1:_r, c1:_c})	
 				
 			
 
@@ -2814,7 +2815,8 @@ game = {
 		
 		//for alpha project		
 		const minField=ffunc.getMinFieldAlpha(this.field)
-		movesAlpha.push({f:minField,type:'wall', r:pw.r, c:pw.c, wallType:pw.wallType})	
+		const myWallsNum=this.field.pos[MY_ID].walls
+		movesAlpha.push({f:minField,type:'wall',myWallsNum, r:pw.r, c:pw.c, wallType:pw.wallType})	
 		
 		sound.play('place_wall');
 		const tarCell=this.field.f[pw.r][pw.c];
