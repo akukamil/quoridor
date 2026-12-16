@@ -6555,7 +6555,7 @@ main_loader={
 
 		const loader=new PIXI.Loader();
 		//loader.add("m2_font", COM_URL+"/fonts/bahnschrift48s/f.fnt");
-		loader.add("m3_font", "fonts/bahnschrift48s/f.fnt");
+		loader.add("m3_font", git_src+"/fonts/bahnschrift48s/f.fnt");
 
 		loader.add('click',git_src+'/sounds/click.mp3');
 		loader.add('locked',git_src+'/sounds/locked.mp3');
