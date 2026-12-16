@@ -1,12 +1,23 @@
 const M_WIDTH=800, M_HEIGHT=450;
 let app ={stage:{},renderer:{}}, assets={},ROOM_NAME='states1', game,SERVER_TM=0, gdata={}, objects={}, state='',my_role='',LANG = 0, game_tick=0, my_turn=0,game_id=0, h_state=0, made_moves=0,client_id, game_platform="", hidden_state_start = 0, connected = 1, players="", pending_player="",git_src,my_data={opp_id : ''},opp_data={},some_process = {},game_name='quoridor';
-const V_WALL = 2, H_WALL = 1, ROW0 = 0, ROW8 = 8, MY_ID = 1, OPP_ID = 2, MAX_MOVES = 50, FIELD_MARGIN_X = 50,FIELD_MARGIN_Y = 30;
+const V_WALL = 2, H_WALL = 1, ROW0 = 0, ROW8 = 8, MY_ID = 1, OPP_ID = 2, MAX_MOVES = 50;
+const FIELD_MARGIN = 30
 const WIN = 1, DRAW = 0, LOSE = -1, NOSYNC = 2;
 const COM_URL='https://akukamil.github.io/com'
 const base64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789()'
 
 let TM={s:0,ms:0}
 let movesAlpha=[]
+
+THEME_DATA={
+	0:{name:'def',rating:0,games:0},
+	1:{name:'def2',rating:0,games:0},
+	2:{name:'chocolate',rating:0,games:100},	
+	3:{name:'chess',rating:1450,games:200},	
+	4:{name:'wood',rating:1500,games:300},
+	5:{name:'neon',rating:1500,games:500},
+	6:{name:'windin',rating:1500,games:500}
+}
 
 async function saveToFileOnServer(folderName,fileName,data){
 	
@@ -37,7 +48,6 @@ function generateRandomBase62(length) {
     }
     return result;
 }
-
 
 fbs_once=async function(path){	
 	const info=await fbs.ref(path).get();
@@ -88,17 +98,17 @@ class player_mini_card_class extends PIXI.Container {
 		this.avatar_frame.width=this.avatar_frame.height=81.48;
 				
 		this.name="";
-		this.name_text=new PIXI.BitmapText('', {fontName: 'bahnschrift48',fontSize: 22,align: 'center'});
+		this.name_text=new PIXI.BitmapText('', {fontName: 'bahnschrift48s',fontSize: 22,align: 'center'});
 		this.name_text.anchor.set(1,0);
 		this.name_text.x=180;
 		this.name_text.y=20;
 		this.name_text.tint=0xffffff;		
 
 		this.rating=0;
-		this.rating_text=new PIXI.BitmapText('', {fontName: 'bahnschrift48',fontSize: 30,align: 'center'});
+		this.rating_text=new PIXI.BitmapText('', {fontName: 'bahnschrift48s',fontSize: 30,align: 'center'});
 		this.rating_text.tint=0xffff00;
 		this.rating_text.anchor.set(1,0.5);
-		this.rating_text.x=180;
+		this.rating_text.x=185;
 		this.rating_text.y=64;		
 		this.rating_text.tint=0xffff00;
 
@@ -125,22 +135,22 @@ class player_mini_card_class extends PIXI.Container {
 		this.avatar2_frame.width=this.avatar2_frame.height=81.48;
 		
 		
-		this.rating_text1=new PIXI.BitmapText('', {fontName: 'bahnschrift48',fontSize: 24,align: 'center'});
+		this.rating_text1=new PIXI.BitmapText('', {fontName: 'bahnschrift48s',fontSize: 24,align: 'center'});
 		this.rating_text1.tint=0xffff00;
 		this.rating_text1.anchor.set(0.5,0);
 		this.rating_text1.x=48.1;
 		this.rating_text1.y=56;
 
-		this.rating_text2=new PIXI.BitmapText('', {fontName: 'bahnschrift48',fontSize: 24,align: 'center'});
+		this.rating_text2=new PIXI.BitmapText('', {fontName: 'bahnschrift48s',fontSize: 24,align: 'center'});
 		this.rating_text2.tint=0xffff00;
 		this.rating_text2.anchor.set(0.5,0);
 		this.rating_text2.x=150.1;
 		this.rating_text2.y=56;		
 		
-		this.t_country=new PIXI.BitmapText('', {fontName: 'bahnschrift48',fontSize: 25,align: 'center'});
+		this.t_country=new PIXI.BitmapText('', {fontName: 'bahnschrift48s',fontSize: 25,align: 'center'});
 		this.t_country.tint=0xffff00;
 		this.t_country.anchor.set(1,0.5);
-		this.t_country.x=105;
+		this.t_country.x=110;
 		this.t_country.y=65;		
 		this.t_country.tint=0xaaaa99;
 		
@@ -157,35 +167,36 @@ class lb_player_card_class extends PIXI.Container{
 	constructor(x,y,place) {
 		super();
 
-		this.bcg=new PIXI.Sprite(assets.lb_player_card_bcg)
-		this.bcg.interactive=true
-		this.bcg.pointerover=function(){this.tint=0x55ffff}
-		this.bcg.pointerout=function(){this.tint=0xffffff}
-		this.bcg.width = 370
-		this.bcg.height = 70
+		this.bcgFrame=new PIXI.Sprite(assets.lbCardFrame)
+		this.bcgFrame.width = 390
+		this.bcgFrame.height = 80
 
-		this.place=new PIXI.BitmapText('', {fontName: 'bahnschrift48',fontSize: 25,align: 'center'})
+		this.place=new PIXI.BitmapText('', {fontName: 'bahnschrift48s',fontSize: 25,align: 'center'})
 		this.place.tint=0xffffff
-		this.place.x=20
-		this.place.y=22
+		this.place.x=38
+		this.place.y=40
+		this.place.anchor.set(0.5,0.5)
 
 		this.avatar=new PIXI.Graphics()
-		this.avatar.x=43
-		this.avatar.y=13
-		this.avatar.w=this.avatar.h=44
-		this.avatar.width=this.avatar.height=44
+		this.avatar.x=50
+		this.avatar.y=14
+		this.avatar.w=this.avatar.h=54
+		this.avatar.width=this.avatar.height=54	
+		
 
-		this.name=new PIXI.BitmapText('', {fontName: 'bahnschrift48',fontSize: 25,align: 'center'})
-		this.name.tint=0xcceeff
-		this.name.x=105
-		this.name.y=22
+		this.name=new PIXI.BitmapText('', {fontName: 'bahnschrift48s',fontSize: 22,align: 'center'})
+		this.name.tint=0xEBE3B9
+		this.name.x=115
+		this.name.y=30
 
-		this.rating=new PIXI.BitmapText('', {fontName: 'bahnschrift48',fontSize: 25,align: 'center'})
-		this.rating.x=303
+		this.rating=new PIXI.BitmapText('', {fontName: 'bahnschrift48s',fontSize: 30,align: 'center'})
+		this.rating.x=315
 		this.rating.tint=0xFFFF00
-		this.rating.y=22
-
-		this.addChild(this.bcg,this.place, this.avatar, this.name, this.rating)
+		this.rating.y=25
+		
+		//this.alpha=1
+		
+		this.addChild(this.avatar, this.bcgFrame,this.place, this.name, this.rating)
 	}
 
 
@@ -220,7 +231,7 @@ class chat_record_class extends PIXI.Container {
 		this.avatar_frame.x=this.avatar.x-10;
 		this.avatar_frame.y=this.avatar.y-10;
 
-		this.name = new PIXI.BitmapText('Имя Фамил', {fontName: 'bahnschrift48',fontSize: 17});
+		this.name = new PIXI.BitmapText('Имя Фамил', {fontName: 'bahnschrift48s',fontSize: 17});
 		this.name.anchor.set(0,0.5);
 		this.name.x=this.avatar.x+72;
 		this.name.y=this.avatar.y-1;
@@ -246,14 +257,14 @@ class chat_record_class extends PIXI.Container {
 		this.msg_bcg.x=this.avatar.x+45;
 		this.msg_bcg.y=this.avatar.y+2;
 
-		this.msg = new PIXI.BitmapText('Имя Фамил', {fontName: 'bahnschrift48',fontSize: 19,lineSpacing:45,align: 'left'});
+		this.msg = new PIXI.BitmapText('Имя Фамил', {fontName: 'bahnschrift48s',fontSize: 19,lineSpacing:45,align: 'left'});
 		this.msg.x=this.avatar.x+75;
 		this.msg.y=this.avatar.y+30;
 		this.msg.maxWidth=450;
 		this.msg.anchor.set(0,0.5);
 		this.msg.tint = 0xffffff;
 
-		this.msg_tm = new PIXI.BitmapText('28.11.22 12:31', {fontName: 'bahnschrift48',fontSize: 15});
+		this.msg_tm = new PIXI.BitmapText('28.11.22 12:31', {fontName: 'bahnschrift48s',fontSize: 15});
 		this.msg_tm.tint=0x999999;
 		this.msg_tm.anchor.set(1,0);
 
@@ -383,16 +394,46 @@ class chat_record_class extends PIXI.Container {
 
 }
 
+class gChatMsgClass extends PIXI.Container {
+
+	constructor() {
+
+		super();
+		this.text=new PIXI.BitmapText('', {fontName: 'bahnschrift48s',fontSize: 21,align: 'left',lineSpacing:42})
+		this.text.maxWidth=500
+		this.text.tint=0xFFFF00
+
+		this.name_text=new PIXI.BitmapText('', {fontName: 'bahnschrift48s',fontSize: 21,align: 'left'})
+		this.name_text.tint=0xFFFFFF
+		this.tm=0
+
+		this.addChild(this.text,this.name_text)
+	}
+
+	set(params){		
+		
+		let sender_name = params.name || 'Неизв.'
+		if (sender_name.length > 10) sender_name = sender_name.substring(0, 10)
+						
+		this.text.tint=params.textTint
+		this.text.text=sender_name+': '+params.text
+		
+		this.name_text.tint=params.nameTint
+		this.name_text.text=sender_name+':'
+
+	}
+}
+
 class feedback_record_class extends PIXI.Container {
 
 	constructor() {
 
 		super();
-		this.text=new PIXI.BitmapText('', {fontName: 'bahnschrift48',fontSize: 19,align: 'left',lineSpacing:38})
+		this.text=new PIXI.BitmapText('', {fontName: 'bahnschrift48s',fontSize: 19,align: 'left',lineSpacing:38})
 		this.text.maxWidth=290
 		this.text.tint=0xFFFF00
 
-		this.name_text=new PIXI.BitmapText('', {fontName: 'bahnschrift48',fontSize: 19,align: 'left'})
+		this.name_text=new PIXI.BitmapText('', {fontName: 'bahnschrift48s',fontSize: 19,align: 'left'})
 		this.name_text.tint=0xFFFFFF
 
 
@@ -404,7 +445,7 @@ class feedback_record_class extends PIXI.Container {
 		//метка что отзывов нет
 		if (fb.nofb){
 			this.text.visible=false
-			this.name_text.text='Нет отзывов'
+			this.name_text.text=['Нет отзывов','No feedback'][LANG]
 			this.name_text.tint=0x558899
 			return
 		}
@@ -457,13 +498,13 @@ sound={
 		
 		if (this.on){
 			this.on=0;
-			objects.pref_info.text=['Звуки отключены','Sounds is off'][LANG];
+			objects.prefInfo.text=['Звуки отключены','Sounds is off'][LANG];
 			
 		} else{
 			this.on=1;
-			objects.pref_info.text=['Звуки включены','Sounds is on'][LANG];
+			objects.prefInfo.text=['Звуки включены','Sounds is on'][LANG];
 		}
-		anim3.add(objects.pref_info,{alpha:[0,1,'easeBridge']}, false, 3,false);		
+		anim3.add(objects.prefInfo,{alpha:[0,1,'easeBridge']}, false, 3,false);		
 		
 	}
 	
@@ -698,7 +739,7 @@ anim3={
 			slot.params_num=Object.keys(inp_params).length;
 			slot.obj=obj;
 			slot.vis_on_end=vis_on_end;
-			slot.block=block===undefined;
+			slot.block=block ?? true;
 			slot.t1=TM.s
 			slot.t=time
 
@@ -706,14 +747,14 @@ anim3={
 			let ind=0;
 			for (const param in inp_params) {
 
-				const s=inp_params[param][0];
+				const s=inp_params[param][0]??obj[param];
 				let f=inp_params[param][1];
 				const d=f-s;
 
 
 				//для возвратных функцие конечное значение равно начальному что в конце правильные значения присвоить
 				const func_name=inp_params[param][2];
-				const func=anim3[func_name].bind(anim3);
+				const func=this[func_name].bind(anim3);
 				if (func_name === 'ease2back'||func_name==='shake') f=s;
 
 				slot.params[ind].param=param;
@@ -793,6 +834,221 @@ anim3={
 	}
 }
 
+mini_dialog={
+	
+	resolver:0,
+	on:0,
+	
+	show (req) {
+		
+		if (this.resolver) this.resolver(0);
+		
+		if (anim3.any_on()){
+			sound.play('locked');
+			return
+		}
+		
+		sound.play('confirm_dlg');	
+		
+		objects.t5.text = req;
+		this.on=1;
+		anim3.add(objects.mini_dialog,{y:[450,objects.mini_dialog.sy,'linear']}, true, 0.15);
+		
+		return new Promise(r=>{
+			mini_dialog.resolver=r;
+		})		
+
+	},
+	
+	button_down(opt) {	
+
+		if (anim3.any_on()){
+			sound.play('locked');
+			return
+		}
+		
+		sound.play('click')
+		
+		this.resolver(opt);
+		this.close();
+		
+	},
+			
+	close() {
+		
+		if (!objects.mini_dialog.visible) return;
+		
+		if (this.resolver) this.resolver(0);
+		this.resolver=0;
+		this.on=0;
+		anim3.add(objects.mini_dialog,{y:[objects.mini_dialog.y,450,'linear']}, false, 0.15);
+	}
+	
+}
+
+gChat={
+
+	chatOut:1,
+	chatIn:1,
+	curBottomY:0,
+	
+	init(){
+		
+		this.chatOut=1
+		this.chatIn=1
+		this.curBottomY=0
+		objects.gChatWriteBtn.alpha=1
+		objects.gChatTurnOffBtn.alpha=1
+		objects.gChatMsgsCont.y=objects.gChatMsgsCont.sy
+		objects.gChatMsgs.forEach(m=>m.visible=false)
+		
+	},
+	
+	activate(){
+		
+		anim3.add(objects.gChatCont,{y:[450, objects.gChatCont.sy,'linear']},true,0.1);
+		
+	},
+	
+	async writeBtnDown(){
+				
+		if (anim3.any_on()){
+			sound.play('locked')
+			return
+		}
+		
+		if (my_data.blocked){
+			this.serviceMsg(['Вы не можете писать в чат, так как вы находитесь в черном списке','you are blocked!'][LANG]);			
+			sound.play('locked');
+			return;				
+		}
+				
+		if (!this.chatOut){
+			this.serviceMsg(['Соперник отключил чат','Opponent disabled chat!'][LANG]);			
+			sound.play('locked');
+			return;				
+		}	
+				
+		const msg=await keyboard.read();
+		if (msg){
+			fbs.ref('inbox/'+opp_data.uid).set({sender:my_data.uid,tm:Date.now(),chat:msg});
+			this.outMsg(msg)			
+		};	
+		
+	},
+	
+	processChatMsg(msg){
+				
+		sound.play('chatMsg')
+		this.incMsg(msg)
+		
+		//notification
+		if (!objects.gChatCont.visible) objects.gChatNewMsg.visible=true
+			
+	},
+	
+	noChatCommand(){	
+	
+		this.chatOut=0;
+		this.serviceMsg(['Соперник отключил чат!','Opponent disabled chat'][LANG])
+		objects.gChatWriteBtn.alpha=0.3;
+
+		//notification
+		if (!objects.gChatCont.visible) objects.gChatNewMsg.visible=true
+
+	},
+	
+	turnOffInc(){
+		
+		if (!this.chatIn) return
+
+		if (my_data.blocked){
+			gChat.serviceMsg(['Эта опция недоступна, так как вы находитесь в черном списке','not available'][LANG])		
+			sound.play('locked')
+			return
+		}
+		
+		this.chatIn=0		
+		objects.gChatTurnOffBtn.alpha=0.3
+		fbs.ref('inbox/'+opp_data.uid).set({sender:my_data.uid,noChat:1,tm:Date.now()});
+		gChat.serviceMsg('Вы отключили чат!')
+	},
+	
+	incMsg(text){
+		
+		this.addMsg({name:opp_data.name,text,nameTint:0xFFFF00,textTint:0xC2F1C8})
+		
+	},
+	
+	outMsg(text){
+		
+		sound.play('chatMsg')
+		this.addMsg({name:my_data.name,text,nameTint:0xFFFF00,textTint:0xFFFFFF})
+		
+	},
+	
+	serviceMsg(text){
+		
+		sound.play('chatMsg')
+		this.addMsg({name:'Admin: ',text,nameTint:0xffff99,textTint:0x99ff99})
+		
+	},
+			
+	closeBtnDown(){
+		
+		if (anim3.any_on()){
+			sound.play('locked')
+			return
+		}
+		sound.play('close')
+		this.close()
+		
+	},
+	
+	async close(){
+		
+		
+		anim3.add(objects.gChatCont,{y:[, 450,'linear']},false,0.1);
+		
+	},
+	
+	getMsgHolder() {
+				
+		const freeMessage = objects.gChatMsgs.find(m => !m.visible);
+		if (freeMessage) return freeMessage;
+		
+		let oldestMsg={tm:Infinity}
+		
+		for (const msg of objects.gChatMsgs)			
+			if (msg.tm<oldestMsg.tm)
+				oldestMsg=msg
+		return oldestMsg
+
+	},
+	
+	addMsg(params={name:'',text:'',nameTint:0xffffff,textTint:0xffffff}){		
+		
+		//take old or invisible message
+		const numOfVisMsgs=objects.gChatMsgs.filter(m=>m.visible).length
+		const msgHolder=this.getMsgHolder()
+				
+		msgHolder.set(params)
+		msgHolder.visible=true
+		msgHolder.tm=Date.now()
+		msgHolder.y=this.curBottomY
+			
+		this.curBottomY+=(msgHolder.height+5)		
+		
+		const overflow=objects.gChatMsgsCont.y+this.curBottomY-240
+		if (overflow>0){
+			const tarY=objects.gChatMsgsCont.y-overflow
+			anim3.add(objects.gChatMsgsCont,{y:[, tarY,'linear']}, true, 0.1);			
+		}	
+	}
+	
+	
+}
+
 big_message = {
 	
 	p_resolve : 0,
@@ -847,14 +1103,13 @@ big_message = {
 
 online_game = {
 		
-	timer_id : 0,
-	start_time : 0,
+	timerId : 0,
+	startTime : 0,
 	me_conf_play : 0,
 	opp_conf_play : 0,
 	time_for_move:0,
 	prv_tick_time:0,
 	disconnect_time : 0,
-	no_incoming_move : 0,
 	write_fb_timer:0,
 	on:0,
 	
@@ -883,19 +1138,21 @@ online_game = {
 		opp_data.chip=await fbs_once('players/'+opp_data.uid+'/chip')||0		
 		
 		//показываем кнопки
-		objects.chat_btn.visible=true
-		objects.send_sticker_btn.visible=true
-		objects.giveup_btn.visible=true
-
+		anim3.add(objects.gameBtnsCont,{y:[500, objects.gameBtnsCont.sy,'linear']},true,0.5);
+		
 		//счетчик времени
 		this.prv_tick_time=Date.now();
 		this.reset_timer(15);
 		
 		//отображаем таймер
-		objects.timer_cont.visible = true;
+		objects.timer_cont.visible = true
 		
 		//фиксируем врему начала игры
-		this.start_time = Date.now();
+		this.startTime = Date.now();
+		
+		//возможность чата
+		gChat.init()
+		objects.gChatNewMsg.visible=false
 		
 		//вычиcляем рейтинг при проигрыше и устанавливаем его в базу он потом изменится
 		opp_data.rating=players_cache[opp_data.uid]?.rating||1400
@@ -918,7 +1175,7 @@ online_game = {
 
 	},
 	
-	giveup_down() {
+	async giveup_down() {
 				
 		if (!this.on||objects.big_msg_cont.visible || objects.req_cont.visible) {
 			sound.play('bad_move');
@@ -930,49 +1187,39 @@ online_game = {
 			return
 		}
 		
-		//отправляем сопернику что мы сдались
-		firebase.database().ref("inbox/"+opp_data.uid).set({sender:my_data.uid,message:"GIVEUP",tm:Date.now()});
-		game.stop('my_giveup')		
-		
-	},
-	
-	async chat_down() {
-
-		if (!this.on||objects.big_msg_cont.visible || objects.req_cont.visible) {
-			sound.play('bad_move');
-			return;			
-		}
-
-		if (my_data.blocked){
-			pmsg.add({t:'Вы не можете писать в чат, так как вы находитесь в черном списке',snd:'locked'});
+		const time_since_start=Date.now()-this.startTime
+		if (time_since_start<30000){
+			pmsg.add({t:['Нельзя сдаваться в начале партии','Can not giveup on game start'][LANG]});
 			return;
 		}
 		
-		if (anim3.any_on()){
-			sound.play('locked')
-			return
-		}
+		const res=await mini_dialog.show(['Сдаетесь?','Give Up?'][LANG])
+		if(res==='yes') this.giveup()
+		
+	},
+		
+	giveup(){
 
-		sound.play('click');
-		const msg=await keyboard.read();
-
-		if (msg) {
-			fbs.ref('inbox/'+opp_data.uid).set({sender:my_data.uid,message:'CHAT',tm:Date.now(),data:msg});		
-			pmsg.add({t:['Сообщение отправлено!','message sent!'][LANG],timeout:3000})
-		}
+		//отправляем сопернику что мы сдались
+		firebase.database().ref("inbox/"+opp_data.uid).set({sender:my_data.uid,message:"GIVEUP",tm:Date.now()});
+		game.stop('my_giveup')			
+		
 	},
 	
-	chat(data) {
-
-		if (objects.big_msg_cont.visible || objects.req_cont.visible) {
+	chatBtnDown(){
+		
+		if (objects.gChatCont.visible){
 			sound.play('locked');
-			return;			
+			return;				
 		}
-
-		pmsg.add({t:data,timeout:10000,snd:'online_msg'});
-
+		
+		sound.play('click')
+		
+		objects.gChatNewMsg.visible=false
+		gChat.activate()
+		
 	},
-	
+		
 	reset_timer(t) {
 				
 		//обовляем время разъединения
@@ -980,14 +1227,14 @@ online_game = {
 		this.timer_prv_time=Date.now();
 		this.disconnect_time=0;		
 		
-		clearInterval(this.timer_id);
-		this.timer_id=setInterval(()=>{online_game.timer_tick()},1000);
+		clearInterval(this.timerId);
+		this.timerId=setInterval(()=>{online_game.timer_tick()},1000);
 						
 		this.me_conf_play&&this.opp_conf_play
 			? this.time_for_move=40
 			: this.time_for_move=15
 			
-		objects.timer_cont.x = [650,10][my_turn];			
+		objects.timer_cont.x = [640,20][my_turn];			
 		objects.timer_text.text = '0:'+this.time_for_move;
 		objects.timer_bcg.tint=0xbbbbff;	
 
@@ -1051,6 +1298,13 @@ online_game = {
 		if (!this.on) return
 		this.on=0
 		
+		//элементы только для данного оппонента	
+		anim3.add(objects.gameBtnsCont,{y:[,500,'linear']},false,0.5);
+					
+		clearInterval(this.timerId)
+
+		if (mini_dialog.on) mini_dialog.close()
+		
 		const res_array = [
 			['my_timeout',LOSE, ['Вы проиграли!\nУ вас закончилось время','You have lost!\nYou have run out of time']],
 			['opp_timeout',WIN , ['Вы выиграли!\nУ соперника закончилось время','You won!\nThe opponent has run out of time']],
@@ -1075,10 +1329,7 @@ online_game = {
 				saveToFileOnServer('quoridorMoves',generateRandomBase62(8)+".log",movesAlpha)
 			}			
 		}
-
 					
-		clearInterval(this.timer_id);		
-		
 		const result_row = res_array.find( p => p[0] === result);
 		const result_str = result_row[0];
 		const result_number = result_row[1];
@@ -1086,20 +1337,20 @@ online_game = {
 		const old_rating = my_data.rating;
 		my_data.rating = this.calc_new_rating (my_data.rating, result_number);
 		objects.my_card_rating.text = my_data.rating;
-		firebase.database().ref("players/"+my_data.uid+"/rating").set(my_data.rating);
+		firebase.database().ref('players/'+my_data.uid+'/rating').set(my_data.rating);
 	
 		//также фиксируем данные стола
-		fbs.ref("tables/"+game_id).set({uid:my_data.uid,fin_flag:1,tm:firebase.database.ServerValue.TIMESTAMP});
+		fbs.ref('tables/'+game_id).set({uid:my_data.uid,fin_flag:1,tm:firebase.database.ServerValue.TIMESTAMP});
 						
+		
 		//воспроизводим звук
 		if (result_number === DRAW || result_number === LOSE || result_number === NOSYNC ) {
 			sound.play('lose');
 		}
 		else 
 		{
-			if (game_platform === 'CRAZYGAMES') {
+			if (game_platform === 'CRAZYGAMES')
 				window.CrazyGames.SDK.game.happytime();
-			}
 			sound.play('win');			
 		}
 	
@@ -1111,13 +1362,14 @@ online_game = {
 			fbs.ref("players/"+[my_data.uid]+"/games").set(my_data.games);		
 
 			//записываем результат в базу данных
-			let duration = ~~((Date.now() - this.start_time)*0.001);
+			let duration = ~~((Date.now() - this.startTime)*0.001);
 			fbs.ref("finishes/"+game_id + my_role).set({'player1':objects.my_card_name.text,'player2':objects.opp_card_name.text, 'res':result_number,'fin_type':result_str,'duration':duration, 'ts':firebase.database.ServerValue.TIMESTAMP});
 			
 		}
 		
 		await big_message.show(result_info, ['Рейтинг','Rating'][LANG]+`: ${old_rating} > ${my_data.rating}`,true)
-	
+		anim3.add(objects.boardCont,{x:[,-300,'linear'],y:[,355,'linear'],angle:[,-50,'linear']},false,0.15);
+
 	}
 
 };
@@ -1129,7 +1381,6 @@ bot_player = {
 	opp_conf_play : 0,
 	move_time_left : 0,
 	search_start_time : 0,
-	no_incoming_move : 0,
 	on:0,
 	sw:0,
 	sw_calc_on:0,
@@ -1148,7 +1399,7 @@ bot_player = {
 		this.on=1
 		
 		//показываем кнопку стоп
-		objects.stop_bot_btn.visible = true
+		anim3.add(objects.stop_bot_btn,{y:[500, objects.stop_bot_btn.sy,'linear']},true,0.5);
 		objects.stop_bot_btn.pointerdown=function(){game.stop_down()}
 		
 		
@@ -1213,6 +1464,11 @@ bot_player = {
 	
 	async stop(result) {
 		
+		this.on=0
+		
+		//элементы только для данного оппонента	
+		anim3.add(objects.stop_bot_btn,{y:[, 500,'linear']},false,0.5);
+		
 		const res_array = [
 			['my_stop' ,DRAW, ['Вы отменили игру!','You canceled the game']],
 			['both_finished',DRAW, 'Ничья'],
@@ -1223,8 +1479,6 @@ bot_player = {
 			['both_closer_80',DRAW , ['Ничья!\nОба на одинаковом расстоянии до цели','Draw!\nBoth at the same distance to the goal']]
 		];
 						
-		this.no_incoming_move = 1;
-		
 		const result_number = res_array.find( p => p[0] === result)[1];
 		const result_info = res_array.find( p => p[0] === result)[2][LANG];				
 							
@@ -1236,6 +1490,7 @@ bot_player = {
 		this.gid=0		
 		
 		await big_message.show(result_info, ['Сыграйте с реальным соперником для получения рейтинга','Play online with other player to increase rating'][LANG],true)
+		
 
 	},
 	
@@ -1549,13 +1804,33 @@ ffunc = {
 
 	},
 	
-	draw(field) {
+	placeWall(r,c,wallType,wallOwner){
+				
+		const wall=objects.walls.find(w=>w.visible===false)
+			
 		
+		if (wallType === V_WALL){			
+			wall.height=140
+			wall.width=40
+			wall.texture=pref.selectedTheme.vWallTexture;	
+		}else{
+			wall.height=40
+			wall.width=140
+			wall.texture=pref.selectedTheme.hWallTexture;	
+		}						
+
+		wall.tint=[0xaaaaaa,0xffffff,0xff9999][wallOwner];
+		wall.x = objects.board.x + FIELD_MARGIN + c * 50;
+		wall.y = objects.board.y + FIELD_MARGIN + r * 50;
+		wall.visible = true;
+	},
+	
+	draw(field) {
+			
 		let wall_iter = 0;
 				
 		//убираем все стены
 		objects.walls.forEach(w=>w.visible = false);
-		objects.walls_cont.visible = true;
 		
 		//сначала рисуем стены
 		for (let r = 0; r < 9; r++ ) {
@@ -1564,41 +1839,42 @@ ffunc = {
 				const cell = field.f[r][c];
 				const wall=objects.walls[wall_iter];
 				
-				if (cell.wallType === V_WALL) {	
-					wall.height=140;
-					wall.width=40;
-					wall.tint=[0xaaaaaa,0xffffff,0xff7777][cell.wallOwner];
-					wall.x = objects.field.x + FIELD_MARGIN_X + c * 50;
-					wall.y = objects.field.y + FIELD_MARGIN_Y + r * 50;
-					wall.texture=assets.v_wall;										
+				if (cell.wallType){
+					
+					wall.x = objects.board.x + FIELD_MARGIN + c * 50;
+					wall.y = objects.board.y + FIELD_MARGIN + r * 50;		
 					wall.visible = true;
 					wall_iter++;
+					wall.tint=[0xffffff,0xffffff,0xff7777][cell.wallOwner]
+					
+					if (cell.wallType === V_WALL) {	
+						wall.height=140
+						wall.width=40
+						wall.texture=pref.selectedTheme.vWallTexture
+					}
+					
+					if (cell.wallType === H_WALL) {
+						wall.height=40
+						wall.width=140
+						wall.texture=pref.selectedTheme.hWallTexture
+					}										
+					
 				}
-				
-				if (cell.wallType === H_WALL) {
-					wall.height=40;
-					wall.width=140;
-					wall.tint=[0xaaaaaa,0xffffff,0xff7777][cell.wallOwner];
-					wall.x = objects.field.x + FIELD_MARGIN_X + c * 50;
-					wall.y = objects.field.y + FIELD_MARGIN_Y + r * 50;
-					wall.texture=assets.h_wall;					
-					wall.visible = true;
-					wall_iter++;
-				}				
+			
 				
 				if (cell.player === MY_ID) {					
-					objects.my_icon.x = objects.field.x + FIELD_MARGIN_X + c * 50;
-					objects.my_icon.y = objects.field.y + FIELD_MARGIN_Y + r * 50;
+					objects.my_icon.x = objects.board.x + FIELD_MARGIN + c * 50+25;
+					objects.my_icon.y = objects.board.y + FIELD_MARGIN + r * 50+25;
 					objects.my_icon.visible = true;					
 				}
 				
 				if (cell.player === OPP_ID) {					
-					objects.opp_icon.x = objects.field.x + FIELD_MARGIN_X + c * 50;
-					objects.opp_icon.y = objects.field.y + FIELD_MARGIN_Y + r * 50;
+					objects.opp_icon.x = objects.board.x + FIELD_MARGIN + c * 50+25;
+					objects.opp_icon.y = objects.board.y + FIELD_MARGIN + r * 50+25;
 					objects.opp_icon.visible = true;					
 				}				
 			}
-		}		
+		}			
 	},
 	
 	check_if_wall_block(field, wr, wc, wtype) {
@@ -2186,7 +2462,7 @@ ffunc = {
 			if (left_blocked===0 && down_blocked===0) return 0;
 			
 			if (field.f?.[r]?.[c].wallType===V_WALL&&field.f?.[tr+1]?.[c].wallType===V_WALL) return 0;	
-			if (field.f?.[tr]?.[c].wallType===H_WALL&&field.f?.[tr]?.[c-1]?.wallType===H_WALL) return 0;	
+			if (field.f?.[tr]?.[tc].wallType===H_WALL&&field.f?.[tr]?.[c+1]?.wallType===H_WALL) return 0;	
 			if (field.f?.[tr]?.[tc].wallType===H_WALL&&field.f?.[tr+1]?.[c].wallType===V_WALL) return 0;
 			
 			return 1;
@@ -2493,17 +2769,21 @@ game = {
 		if (objects.chat_cont.visible) chat.close()			
 		if (game_watching.on) game_watching.close()
 		if (lobby.on) lobby.close()
-		if (game_tutor.on) game_tutor.close()		
-		if (objects.maze_logo.visible) main_menu.close()		
-		if (objects.lb_1_cont.visible) lb.close()
+		if (main_menu.on) main_menu.close()
+		if (objects.lbCont.visible) lb.close()	
+			
+		objects.bcg.texture=assets.bcg
 		
 		//это если обработка стен
 		this.stop_wall_processing();
 				
+		//убираем все стены
+		objects.walls.forEach(w=>w.visible = false);
+				
 		my_role=role
 		this.opponent = opponent;
 		
-		if (my_role === 'master') {
+		if (my_role==='master') {
 			my_turn = 1	
 			pmsg.add({t:['Вы ходите первым. Последний ход за соперником.','You go first. The last move is for the opponent'][LANG]})
 		} else {
@@ -2512,10 +2792,12 @@ game = {
 		}
 		
 		//это то что могло остаться от игры с ботом
-		objects.move_opt_cont.visible=false;
+		objects.move_opt.forEach(s=>s.visible=false)
 
 		//убираем элементы
 		objects.timer_cont.visible=false
+		
+		objects.board.texture=pref.selectedTheme.boardTexture
 
 		some_process.player_selected_processing = function(){};
 				
@@ -2532,7 +2814,11 @@ game = {
 		if (opp_data.chip===my_data.chip)
 			objects.opp_icon.tint=0x88ff88
 		else
-			objects.opp_icon.tint=0xffffff			
+			objects.opp_icon.tint=0xffffff		
+
+		//sprites of pending textures
+		objects.v_wall.texture=pref.selectedTheme.vWallTexture
+		objects.h_wall.texture=pref.selectedTheme.hWallTexture
 	
 				
 		//воспроизводим звук о начале игры
@@ -2540,25 +2826,29 @@ game = {
 		
 		//заполняем мою карточку
 		objects.my_card_cont.visible = true
-		objects.my_avatar.texture=players_cache[my_data.uid].texture
+		objects.my_avatar.texture=players_cache[my_data.uid].texture||assets.avatarHolder
 		objects.my_card_name.set2(my_data.name,150)
 		objects.my_card_rating.text = my_data.rating	
 		
 		//заполняем карточку соперника
 		const opp_data_cache=players_cache[opp_data.uid]
 		objects.opp_card_cont.visible = true
-		objects.opp_avatar.texture=opp_data_cache.texture
+		objects.opp_avatar.texture=opp_data_cache.texture||assets.avatarHolder
 		objects.opp_card_name.set2(opp_data_cache.name,150)
 		objects.opp_card_rating.text = opp_data_cache.rating
 						
 		//отключаем взаимодейтсвие с доской
-		objects.field.pointerdown = this.mouse_down.bind(game);		
+		objects.board.pointerdown = this.mouse_down.bind(game);		
 			
 		//формируем игровое поле
 		ffunc.init(this.field);	
 
 		//показываем игровое поле
-		objects.field.visible = true;		
+		objects.boardCont.visible = true	
+		objects.boardCont.scale_xy=0.9
+		objects.boardCont.x=objects.boardCont.sx;
+		objects.boardCont.y=objects.boardCont.sy;
+		objects.boardCont.angle=0;
 		
 		//обозначаем какой сейчас ход
 		made_moves = 0;
@@ -2571,11 +2861,11 @@ game = {
 		objects.opp_walls.text = ['Стены: ','Walls: '][LANG]+this.wall_num[1];
 		
 		//плавно добавляем фигуры
-		objects.my_icon.x = objects.field.x + FIELD_MARGIN_X + 4 * 50;
-		objects.opp_icon.x = objects.field.x + FIELD_MARGIN_X + 4 * 50;
+		objects.my_icon.x = objects.board.x + FIELD_MARGIN + 4*50 + 25
+		objects.opp_icon.x = objects.board.x + FIELD_MARGIN + 4*50 + 25
 		
-		anim3.add(objects.my_icon,{y:[450, 400,'linear']}, true, 0.5);	
-		await anim3.add(objects.opp_icon,{y:[-50, 0,'linear']}, true, 0.5);	
+		anim3.add(objects.my_icon,{y:[450, 425,'linear']}, true, 0.5);	
+		await anim3.add(objects.opp_icon,{y:[-50, 25,'linear']}, true, 0.5);	
 		
 		//обновляем поле
 		ffunc.draw(this.field)	
@@ -2592,42 +2882,29 @@ game = {
 		if (game_platform==='CRAZYGAMES')
 			window.CrazyGames.SDK.game.gameplayStop()
 					
+		//убираем доску
+		anim3.add(objects.boardCont,{x:[,120,'linear'],y:[,340,'linear'],scale_xy:[1,0.45,'linear'],angle:[0,-5,'linear']},true,0.25);
+					
 		//отключаем взаимодейтсвие с доской
-		objects.field.pointerdown = function() {}
+		objects.board.pointerdown = null
 		
-		//отключаем процессинги
+		//отключаем процессинги если они активны
 		some_process.player_selected_processing = function(){}
 		some_process.wall_processing = function(){}
-
-
-		//включаем запрет входящих ходов - это также остановит расчет бота если он идет
-		this.opponent.no_incoming_move = 1;
 				
 		objects.move_btns_cont.visible=false
 				
 		//сначала завершаем все что связано с оппонентом
 		await this.opponent.stop(result);		
+		
+		anim3.add(objects.boardCont,{x:[,-300,'linear'],y:[,355,'linear'],angle:[,-50,'linear']},false,0.15)
 						
-		objects.opp_card_cont.visible=false;
-		objects.my_card_cont.visible=false;
-		objects.field.visible = false;
-		objects.walls.forEach(w=>{w.visible=false});
-		objects.my_icon.visible = false;
-		objects.opp_icon.visible = false;
-		objects.h_wall.visible = false;
-		objects.v_wall.visible = false;
-		objects.cur_move_text.visible = false;
+		objects.opp_card_cont.visible=false
+		objects.my_card_cont.visible=false
+
+		objects.cur_move_text.visible=false
 		objects.timer_cont.visible=false;		
-		
-		//убираем кнопки
-		objects.chat_btn.visible=false
-		objects.send_sticker_btn.visible=false
-		objects.giveup_btn.visible=false
-		objects.stop_bot_btn.visible=false;
-		
-		//убираем ходы если они остались
-		this.showMyMoves(0)
-				
+						
 		opp_data.uid=''
 						
 		//показыаем рекламу		
@@ -2663,14 +2940,16 @@ game = {
 			sound.play('bad_move');
 			return;			
 		}
+				
+		const local = objects.boardCont.toLocal(e.data.global);
 		
-		//координаты указателя
-		const mx = e.data.global.x/app.stage.scale.x;
-		const my = e.data.global.y/app.stage.scale.y;
+		//mouse position
+		const mx = local.x-objects.board.x;
+		const my = local.y-objects.board.y;
 
 		//координаты указателя на игровой доске
-		const _c = Math.floor(9*(mx-objects.field.x-FIELD_MARGIN_X)/450)
-		const _r = Math.floor(9*(my-objects.field.y-FIELD_MARGIN_Y)/450)
+		const _c = Math.floor(9*(mx-FIELD_MARGIN)/450)
+		const _r = Math.floor(9*(my-FIELD_MARGIN)/450)
 		const _id = _c + _r * 8
 		let p = this.field.pos[MY_ID]; p ={r:p.r, c:p.c};
 		
@@ -2694,7 +2973,7 @@ game = {
 		} 		
 				
 		//Если игрок уже выбран и клетка другая - проверяем и перемещаем
-		if (this.selected === 'me') {
+		if (this.selected==='me') {
 					
 			//опять нажали на ту же ячейку
 			if (player_cell_selected === true) {
@@ -2712,10 +2991,8 @@ game = {
 			
 			//for alpha project		
 			const minField=ffunc.getMinFieldAlpha(this.field)
-			const myWallsNum=this.field.pos[MY_ID].walls
-			movesAlpha.push({f:minField,type:'move',myWallsNum,r0:p.r, c0:p.c,r1:_r, c1:_c})	
-				
-			
+			movesAlpha.push({f:minField,type:'move',r0:p.r, c0:p.c,r1:_r, c1:_c})	
+						
 
 			sound.play('checker_tap');			
 						
@@ -2732,7 +3009,7 @@ game = {
 			ffunc.makeMove(this.field, p.r, p.c,_r,_c)
 			
 			//обновляем поле
-			ffunc.draw(this.field);		
+			//ffunc.draw(this.field);		
 								
 			//отправляем ход сопернику перевернув			
 			this.process_move({type: 'move',r0 : 8 - p.r, c0 : 8 - p.c, r1: 8 - _r, c1: 8 - _c});
@@ -2771,18 +3048,18 @@ game = {
 	
 	wall_processing(){
 		
-		if (objects.h_wall.visible === true)
+		if (objects.h_wall.visible)
 			objects.h_wall.alpha = Math.abs(Math.sin(TM.s * 5));
-		if (objects.v_wall.visible === true)
+		if (objects.v_wall.visible)
 			objects.v_wall.alpha = Math.abs(Math.sin(TM.s * 5));
 	},
 	
 	async update_player_pos(sprite, r1, c1, r2, c2) {
 		
-		let x1 = objects.field.x + FIELD_MARGIN_X + c1 * 50;
-		let y1 = objects.field.y + FIELD_MARGIN_Y + r1 * 50;
-		let x2 = objects.field.x + FIELD_MARGIN_X + c2 * 50;
-		let y2 = objects.field.y + FIELD_MARGIN_Y + r2 * 50;
+		let x1 = objects.board.x + FIELD_MARGIN + c1 * 50+25
+		let y1 = objects.board.y + FIELD_MARGIN + r1 * 50+25
+		let x2 = objects.board.x + FIELD_MARGIN + c2 * 50+25
+		let y2 = objects.board.y + FIELD_MARGIN + r2 * 50+25
 									
 		await anim3.add(sprite,{x:[x1, x2,'linear'],y:[y1,y2,'linear']}, true, 0.25);
 		sprite.alpha = 1;
@@ -2815,13 +3092,15 @@ game = {
 		
 		//for alpha project		
 		const minField=ffunc.getMinFieldAlpha(this.field)
-		const myWallsNum=this.field.pos[MY_ID].walls
-		movesAlpha.push({f:minField,type:'wall',myWallsNum, r:pw.r, c:pw.c, wallType:pw.wallType})	
+		movesAlpha.push({f:minField,type:'wall', r:pw.r, c:pw.c, wallType:pw.wallType})	
 		
 		sound.play('place_wall');
+		
+		//обновляем и отображаем
 		const tarCell=this.field.f[pw.r][pw.c];
 		tarCell.wallType = pw.wallType;
 		tarCell.wallOwner = MY_ID;
+		ffunc.placeWall(pw.r,pw.c,pw.wallType,MY_ID)
 				
 		//уменьшаем кол-во стен
 		this.field.pos[MY_ID].walls--;
@@ -2829,13 +3108,11 @@ game = {
 		
 		//отправляем ход сопернику перевернув
 		this.process_move({type: 'wall', r: 9 - pw.r, c: 9 - pw.c, wallType: pw.wallType});
-				
-
-				
+								
 		pw.sprite.visible = false;
 		
 		//обновляем поле
-		ffunc.draw(this.field);
+		//ffunc.draw(this.field);
 		
 		//и как бы отменяем все
 		this.stop_wall_processing();
@@ -2968,19 +3245,16 @@ game = {
 				//если все проверки прошли то отображаем стену
 				let w_spr = {};
 				
-				if (wp[0] === V_WALL) {					
-					w_spr = objects.v_wall;
-					w_spr.texture=assets.v_wall;					
-				}
+				if (wp[0] === V_WALL)				
+					w_spr = objects.v_wall
 				
-				if (wp[0] === H_WALL) {					
-					w_spr = objects.h_wall;
-					w_spr.texture=assets.h_wall;				
-				}
+				if (wp[0] === H_WALL)			
+					w_spr = objects.h_wall
+
 								
 				w_spr.visible = true;
-				w_spr.y = r * 50 + objects.field.y + FIELD_MARGIN_Y;				
-				w_spr.x = c * 50 + objects.field.x + FIELD_MARGIN_X;
+				w_spr.y = r * 50 + objects.board.y + FIELD_MARGIN;				
+				w_spr.x = c * 50 + objects.board.x + FIELD_MARGIN;
 
 				this.pending_wall = {r, c, wallType: wp[0], sprite: w_spr};
 				sound.play('iter_wall');
@@ -2995,7 +3269,7 @@ game = {
 	showMyMoves(show){
 				
 		if (show===0) {
-			objects.move_opt_cont.visible=false;
+			objects.move_opt.forEach(s=>s.visible=false)
 			objects.my_icon.alpha=1;
 			some_process.player_selected_processing = function(){};
 			return;			
@@ -3004,15 +3278,14 @@ game = {
 		//сначала убираем все подсветки
 		objects.move_opt.forEach(m => m.visible = false);		
 				
-		objects.move_opt_cont.visible=true;
 		this.av_moves=[];		
 		let moves = ffunc.get_moves(this.field, MY_ID);
 				
 		for (let i = 0 ; i < moves.length ; i++) {
 			
 			objects.move_opt[i].visible = true;						
-			objects.move_opt[i].x = objects.field.x + FIELD_MARGIN_X + moves[i].c1 * 50;
-			objects.move_opt[i].y = objects.field.y + FIELD_MARGIN_Y + moves[i].r1 * 50;			
+			objects.move_opt[i].x = objects.board.x + FIELD_MARGIN + moves[i].c1 * 50;
+			objects.move_opt[i].y = objects.board.y + FIELD_MARGIN + moves[i].r1 * 50;			
 			this.av_moves.push(moves[i].r1.toString() + moves[i].c1.toString());			
 		}
 
@@ -3023,7 +3296,6 @@ game = {
 		if (data.type === 'move') {
 			
 			sound.play('checker_tap');
-			let p = this.field.pos[OPP_ID];			
 			await this.update_player_pos(objects.opp_icon, data.r0, data.c0, data.r1, data.c1);			
 			ffunc.makeMove(this.field, data.r0, data.c0, data.r1, data.c1)
 			sound.play('checker_tap');
@@ -3037,13 +3309,14 @@ game = {
 			const tarCell=this.field.f[data.r][data.c];
 			tarCell.wallType = data.wallType;
 			tarCell.wallOwner = OPP_ID;
+			ffunc.placeWall(data.r,data.c,data.wallType,OPP_ID)
 			
 			//обновляем кол-во стен
 			this.field.pos[OPP_ID].walls--;
 			objects.opp_walls.text = ['Стены: ','Walls: '][LANG] + this.field.pos[OPP_ID].walls;
 		}
 						
-		ffunc.draw(this.field); 
+		//ffunc.draw(this.field); 
 				
 		if (my_role === 'master') {			
 			made_moves++;
@@ -3083,7 +3356,7 @@ game_watching={
 		
 		this.on=1
 		ffunc.init(this.field)
-		objects.field.visible = true
+		
 		objects.my_icon.visible = true
 		objects.opp_icon.visible = true
 		objects.stop_gw_btn.visible = true
@@ -3120,8 +3393,8 @@ game_watching={
 		
 		const master_data=players_cache[card_data.uid1];
 		const slave_data=players_cache[card_data.uid2];
-		objects.my_avatar.texture=master_data.texture;
-		objects.opp_avatar.texture=slave_data.texture;	
+		objects.my_avatar.texture=master_data.texture||assets.avatarHolder;
+		objects.opp_avatar.texture=slave_data.texture||assets.avatarHolder;	
 		
 		//имена
 		objects.my_card_name.set2(card_data.name1,150);
@@ -3131,6 +3404,14 @@ game_watching={
 		objects.my_card_rating.text=card_data.rating_text1.text;
 		objects.opp_card_rating.text=card_data.rating_text2.text;
 
+		objects.board.texture=pref.selectedTheme.boardTexture
+
+		//показываем игровое поле
+		objects.boardCont.visible = true	
+		objects.boardCont.scale_xy=0.9
+		objects.boardCont.x=objects.boardCont.sx;
+		objects.boardCont.y=objects.boardCont.sy;
+		objects.boardCont.angle=0;
 		
 		firebase.database().ref("tables/"+this.game_id).on('value',(snapshot) => {
 			game_watching.new_move(snapshot.val());
@@ -3167,8 +3448,7 @@ game_watching={
 		}
 		
 		sound.play('gw_move')
-		
-		
+				
 		//обновляем доску
 		let data_str="";
 		let i=0;
@@ -3236,210 +3516,16 @@ game_watching={
 	
 	close(){
 		
-		objects.field.visible = false;
+		objects.boardCont.visible = false;
 		objects.my_icon.visible = false
 		objects.opp_icon.visible = false
 		objects.my_card_cont.visible = false
 		objects.stop_gw_btn.visible = false
 		objects.opp_card_cont.visible = false
-		objects.walls.forEach(w=>{w.visible=false})
 		objects.picon0.visible=objects.picon1.visible=false
 		firebase.database().ref("tables/"+this.game_id).off()	
 		this.on=0
 
-	}
-	
-}
-
-game_tutor={
-
-	time:0,
-	timeline:null,	
-	next_frame:0,
-	resolver:0,
-	on:0,
-		
-	async start(){		
-
-
-		//ссылки на стены
-		for(let w=0;w<6;w++){
-			objects['w'+w]=objects.walls[w];			
-			objects['w'+w].scale_xy=0.6666666;
-			objects['w'+w].width=140;
-			objects['w'+w].height=40;
-		}
-		
-		if (!this.timeline){
-			const d1=await fetch(git_src+'timeline.txt')
-			const d2=await d1.text();
-			this.timeline=eval(d2);			
-		}
-
-		
-		this.on=1;
-		
-		objects.my_icon.texture = assets.chips[4]
-		objects.opp_icon.texture = assets.chips[5]
-		
-		//это то что могло остаться от игры с ботом
-		objects.move_opt_cont.visible=false;
-		objects.stop_bot_btn.visible=true;
-		objects.stop_bot_btn.pointerdown=function(){game_tutor.stop()};
-		some_process.player_selected_processing = function(){};
-		
-		objects.move_confirm_btn.interactive=false;
-		objects.move_decline_btn.interactive=false;
-											
-		//показываем карточки игроков		
-		objects.my_card_cont.visible = true;
-		objects.my_card_name.text=['Игрок 1', 'Player 1'][LANG];
-		objects.my_avatar.texture=assets.chips[4];
-		objects.my_card_rating.text='-';
-		
-		objects.opp_card_cont.visible = true;		
-		objects.opp_card_name.text=['Игрок 2', 'Player 2'][LANG];
-		objects.opp_avatar.texture=assets.chips[5];
-		objects.opp_card_rating.text='-';
-		
-		//отключаем взаимодейтсвие с доской
-		objects.field.pointerdown = null;		
-			
-		//формируем игровое поле
-		ffunc.init(game.field);	
-
-		//показываем игровое поле
-		objects.field.visible = true;		
-				
-		//убираем таймер
-		objects.timer_cont.visible=false;		
-
-				
-		//количество стен
-		this.wall_num = [10,10];
-		objects.my_walls.text = ['Стены: ','Walls: '][LANG]+this.wall_num[0];
-		objects.opp_walls.text = ['Стены: ','Walls: '][LANG]+this.wall_num[1];
-		
-		//плавно добавляем фигуры
-		objects.my_icon.x = objects.field.x + FIELD_MARGIN_X + 4 * 50;
-		objects.my_icon.r=8;
-		objects.my_icon.c=4;
-		
-		objects.opp_icon.x = objects.field.x + FIELD_MARGIN_X + 4 * 50;
-		objects.opp_icon.r=0;
-		objects.opp_icon.c=4;
-		
-		anim3.add(objects.my_icon,{y:[450, 400,'linear']}, true, 0.5);	
-		anim3.add(objects.opp_icon,{y:[-50, 0,'linear']}, true, 0.5);	
-		
-		//обновляем поле
-		ffunc.draw(game.field)		
-		
-		this.time=0;
-		this.next_frame=0;
-		some_process.tutor=function(){game_tutor.run()};
-				
-	},
-	
-	stop(){
-		
-		if (anim3.any_on()) return;
-		sound.play('click')
-		this.close();
-		main_menu.activate();		
-		
-	},
-	
-	async run(){
-				
-		const next_frame_time=this.timeline[this.next_frame]?.[0]||9999999999;
-		
-		if (this.time>next_frame_time){
-			const frame_data=this.timeline[this.next_frame][1];
-			for (let frame of frame_data){
-				
-				if (frame){
-					
-					if (frame.type==='anim'){
-						const obj_name=frame.obj
-						const time=frame.time
-						const func=frame.func				
-						const params=frame.params
-						Object.values(params).forEach(p=>p[2]=func)
-						const vis_on_end=frame.vis_on_end
-						anim3.add(objects[obj_name],params,vis_on_end,time)						
-					}	
-					
-					if (frame.type==='event'){
-						const obj=frame.obj;
-						const params=frame.params;
-						for (let p in params){							
-							const val=params[p];
-							if (p==='texture')
-								objects[obj][p]=assets[val];
-							else
-								objects[obj][p]=val;							
-						}						
-					}		
-
-					if (frame.type==='func'){
-						frame.f();						
-					}	
-									
-					if (frame.type==='wait'){
-						
-						some_process.tutor=function(){};
-						await new Promise(resolve=>{
-							this.resolver=resolve;
-						}).finally(()=>{
-							objects.tutor_arrow.visible=false;
-							objects.tutor_text.visible=false;			
-							objects.tutor_text_bcg.visible=false;	
-							sound.play('close_it');
-							some_process.tutor=function(){game_tutor.run()};
-						});	
-					
-					}
-				}				
-			}
-			this.next_frame++;
-		}
-		
-		this.time+=0.016666666;
-	},
-	
-	show_text(x,y,t){
-		
-		objects.tutor_text_bcg.visible=true;
-		objects.tutor_text.visible=true;		
-		
-		objects.tutor_text_bcg.x=x;
-		objects.tutor_text_bcg.y=y;
-
-		objects.tutor_text.x=x;
-		objects.tutor_text.y=y-20;
-		
-		objects.tutor_text.text=t;
-		
-	},
-	
-	close(){
-		this.on=0;
-		some_process.tutor=function(){};
-		objects.move_btns_cont.visible=false;
-		objects.stop_bot_btn.visible=false;
-		objects.tutor_text_bcg.visible=false;
-		objects.hand.visible=false;
-		objects.tutor_text.visible=false;	
-		objects.tutor_arrow.visible=false;	
-		objects.my_card_cont.visible = false;
-		objects.opp_card_cont.visible = false;
-		objects.move_opt_cont.visible=false;
-		objects.my_icon.visible=false;
-		objects.opp_icon.visible=false;
-		objects.field.visible = false;	
-		objects.walls.forEach(w=>w.visible=false)
-		
 	}
 	
 }
@@ -3486,7 +3572,13 @@ players_cache={
 		//загружаем аватар если нет данных
 		if (!player.texture) {
 			console.log(`загружаем texture для ${uid} ${player.name}, заявитель ${params.source}`)
-			player.texture=await this.my_texture_from(player.pic_url)
+			player.texture=await this.my_texture_from(player.pic_url)||null
+		}
+
+		//загружаем страну если нет данных
+		if (!player.country) {
+			console.log(`загружаем country для ${uid}, заявитель ${params.source}`)
+			player.country=await fbs_once('players/'+uid+'/country')||'xx'
 		}
 
 		//переносим в req_dialog
@@ -3539,7 +3631,7 @@ players_cache={
 
 		const white_tex = PIXI.Texture.WHITE;
 
-		if (!pic_url) return white_tex
+		if (!pic_url) return null
 		
 		// Handle multiavatar
 		if (pic_url.includes('mavatar')) pic_url = multiavatar(pic_url)
@@ -3547,17 +3639,17 @@ players_cache={
 		return new Promise(res => {
 			const timeout = setTimeout(() => {
 			console.log('Timeout to load: ', pic_url);
-			res(white_tex);
+			res(null);
 		}, 2000);
 
 		PIXI.Texture.fromURL(pic_url).then(t => {
 				clearTimeout(timeout);
-				res(t||white_tex);
+				res(t||null);
 			})
 			.catch((error) => {
 				clearTimeout(timeout);
 				console.error('Failed to load texture:', error);
-				res(white_tex);
+				res(null);
 			});
 		});
 	},
@@ -3645,9 +3737,14 @@ process_new_message = function(msg) {
 			if (msg.message==="OPP_CANCEL" )
 				game.stop('OPP_CANCEL');
 					
-			//получение сообщение с ходом игорка
-			if (msg.message==='CHAT')
-				online_game.chat(msg.data);
+			
+			//новая версия нужно удалить старое
+			if (msg.noChat)
+				gChat.noChatCommand();
+					
+			//новая версия нужно убрать старое
+			if (msg.chat)
+				gChat.processChatMsg(msg.chat);
 					
 			//получение сообщение с ходом игорка
 			if (msg.message==="MOVE")
@@ -3773,372 +3870,371 @@ req_dialog = {
 
 pref={
 	
-	chip_id:0,
+	board_texture:null,
+	vWallTex:null,	
+	hWallTex:null,	
+	selectedTheme:0,
+	curChipId:0,
+	curPreviewThemeIndex:0,
 	cur_pic_url:'',
+	isLoading:0,
 	avatar_switch_center:0,
 	avatar_swtich_cur:0,
-	last_serv_tm_check:0,
 	hours_to_nick_change:0,
 	hours_to_photo_change:0,
-	info_timer:0,
-	ICONS_DATA:{
-		0:{rating:0,games:0},
-		1:{rating:0,games:0},
-		2:{rating:0,games:0},
-		3:{rating:0,games:0},
-		4:{rating:0,games:0},
-
-		5:{rating:1500,games:200},
-		6:{rating:1500,games:200},
-		7:{rating:1500,games:200},
-		8:{rating:1500,games:200},
-		9:{rating:1500,games:200},
-		
-		10:{rating:1600,games:400},
-		11:{rating:1600,games:400},
-		12:{rating:1600,games:400},
-		13:{rating:1600,games:400},
-		14:{rating:1600,games:400},
-		
-		15:{rating:1800,games:1000},
-		16:{rating:1800,games:1000},
-		17:{rating:1800,games:1000},
-		18:{rating:1800,games:1000},
-		19:{rating:1800,games:1000},		
-	},
 	
-	activate(){
-		
-		
-		//показываем какие иконки доступны
-		for(let i=0;i<20;i++){
-			const req=this.ICONS_DATA[i];
-			if(my_data.rating>=req.rating||my_data.games>=req.games)
-				objects.chip_icons[i].alpha=1;
-			else
-				objects.chip_icons[i].alpha=0.4;		
-			
-		}
-		
-		//отображаем текущий чип
-		this.chip_id=my_data.chip;
-		objects.chip_sel_frame.x=objects.pref_chip_icons[my_data.chip].x;
-		objects.chip_sel_frame.y=objects.pref_chip_icons[my_data.chip].y;
-		objects.chip_sel_frame.alpha=0.4;
+	activate(){					
+				
+		//сколько осталось до изменения
+		this.hours_to_nick_change=Math.max(0,Math.floor(720-(SERVER_TM-my_data.nick_tm)*0.001/3600));
+		this.hours_to_photo_change=Math.max(0,Math.floor(720-(SERVER_TM-my_data.avatar_tm)*0.001/3600));
+				
+		//setting current theme preview
+		this.setThemePreview(my_data.theme_id)
+		this.curPreviewThemeIndex=my_data.theme_id
+									
+		anim3.add(objects.prefInfo,{alpha:[0,1,'easeBridge']}, false, 3,false);	
+		objects.prefInfo.text=['Менять аватар и имя можно 1 раз в 30 дней!','You can change name and avatar once per month'][LANG];
+		objects.prefRating.text=['Рейтинг: ','Rating: '][LANG]+my_data.rating;
+		objects.prefGames.text=['Игры: ','Games: '][LANG]+my_data.games;
+								
+		//заполняем текущий chip
+		this.curChipId=my_data.chip
+		objects.prefSelChipFrame.x=objects.prefChipsIcons[my_data.chip].x
+		objects.prefSelChipFrame.y=objects.prefChipsIcons[my_data.chip].y
 				
 		//заполняем имя и аватар
-		objects.pref_name.set2(my_data.name,260);
-		objects.pref_avatar.set_texture(players_cache[my_data.uid].texture);	
-		objects.pref_rating.text=['Рейтинг: ','Rating: '][LANG]+my_data.rating;
-		objects.pref_games.text=['Игры: ','Games: '][LANG]+my_data.games;
+		objects.prefName.set2(my_data.name,260);
+		objects.prefAvatar.set_texture(players_cache[my_data.uid].texture);	
+				
+		this.avatar_switch_center=this.avatar_swtich_cur=hf.randIntInc(9999,999999);
+				
+		objects.bcg.texture=assets.bcg
+		anim3.add(objects.prefCont,{alpha:[0,1,'linear']}, true, 0.2);
+		anim3.add(objects.pref_footer_cont,{y:[450,objects.pref_footer_cont.sy,'linear']}, true, 0.2);
+
+	},	
+					
+	async loadTheme(themeIndex){
+				
+		this.isLoading=1
+		const themeData=THEME_DATA[themeIndex]
+		const themeName=themeData.name;	
+		objects.prefInfo.visible=true;	
+		objects.prefInfo.text=['Загрузка...','Loading...'][LANG]
+
+		themeData.boardTexture=await PIXI.Texture.fromURL(git_src+'res/themes/board_'+themeName+'.png')
+		themeData.vWallTexture=await PIXI.Texture.fromURL(git_src+'res/themes/vWall_'+themeName+'.png')
+		themeData.hWallTexture=await PIXI.Texture.fromURL(git_src+'res/themes/hWall_'+themeName+'.png')
 		
+		this.isLoading=0
+		this.selectedTheme=themeData
+		objects.prefInfo.text=['Загружено!','Loaded!'][LANG]
 		
-		this.update_available_actions();
-		this.avatar_switch_center=this.avatar_swtich_cur=irnd(9999,999999);
+		//это для видео
+		//objects.board.texture=pref.selectedTheme.boardTexture
+		//board_func.update_board()
+		
+	},	
+	
+	confThemeDown(){
+								
+		anim3.add(objects.prefConfBrdBtn,{scale_xy:[0.666,0.6,'ease2back']}, false, 0.1);
+		
+		if (this.isLoading) return
+		
+		const themeData=THEME_DATA[this.curPreviewThemeIndex]
+
+		const tarRating=themeData.rating
+		/*if (!my_data.premium && my_data.rating<tarRating){
+			this.sendInfo(`Необходим рейтинг более ${tarRating}`);
+			sound.play('locked')
+			return
+		}*/
+		
+		const tarGames=themeData.games
+		/*if (!my_data.premium && my_data.games<tarGames){
+			this.sendInfo(`Необходимо количество игр более ${tarGames}`);
+			sound.play('locked')
+			return
+		}*/
+		
+		if (my_data.theme_id===this.curPreviewThemeIndex){
+			this.sendInfo('Это текущая тема доски и фигур!');
+			sound.play('locked')
+			return
+		}		
+		
+		sound.play('click')
+		
+		my_data.theme_id=this.curPreviewThemeIndex
+		this.selectedTheme=THEME_DATA[my_data.theme_id]
+		if (!THEME_DATA[my_data.theme_id].boardTexture)
+			this.loadTheme(my_data.theme_id)
+		else
+			objects.prefInfo.text=['Загружено!','Loaded!'][LANG]
+				
+		fbs.ref('players/'+my_data.uid+'/theme_id').set(my_data.theme_id)
 		
 	},
 	
-	async update_available_actions(){
-		
-		const tm=Date.now();
-		if (tm-this.last_serv_tm_check<30000) return;
-		this.last_serv_tm_check=tm;		
-		SERVER_TM||=await my_ws.get_tms()
-		
-		if (!SERVER_TM){
-			this.send_info(['Ошибка получения серверного времени(((','Server time error!'][LANG]);
-			this.update_buttons();
-			return;
-		}
-		
-		this.update_buttons();		
-	
+	sendInfo(msg){		
+		objects.prefInfo.text=msg
+		anim3.add(objects.prefInfo,{alpha:[0,1,'easeBridge']}, false, 3,false)	
 	},
 	
+	confPhotoDown(){		
+		
+		anim3.add(objects.prefConfPhotoBtn,{scale_xy:[0.666,0.6,'ease2back'],alpha:[1,0,'linear']}, false, 0.1);
+		sound.play('win')
+		
+		my_data.avatar_tm=SERVER_TM	
+		fbs.ref(`players/${my_data.uid}/pic_url`).set(this.cur_pic_url)
+		fbs.ref(`players/${my_data.uid}/avatar_tm`).set(SERVER_TM)
+		
+		objects.prefConfPhotoBtn.visible=false
+		sound.play('confirm_dlg')
+		
+		this.sendInfo('Вы изменили фото)))')		
+		this.hours_to_photo_change=720	
+		
+		
+		//обновляем аватар в кэше
+		players_cache.update_avatar_forced(my_data.uid,this.cur_pic_url).then(()=>{
+			const my_card=objects.mini_cards.find(card=>card.uid===my_data.uid);
+			my_card.avatar.set_texture(players_cache[my_data.uid].texture);
+		})
+		
+	},
+		
 	getHoursEnding(hours) {
 		hours = Math.abs(hours) % 100;
 		let lastDigit = hours % 10;
 
 		if (hours > 10 && hours < 20) {
-			return 'hours';
+			return 'часов';
 		} else if (lastDigit == 1) {
-			return 'hour';
+			return 'час';
 		} else if (lastDigit >= 2 && lastDigit <= 4) {
-			return 'hours';
+			return 'часа';
 		} else {
-			return 'hours';
+			return 'часов';
 		}
 	},
-		
-	update_buttons(){
-		
-		objects.pref_conf_photo_btn.visible=false;
-		
-		//сколько осталось до изменения
-		this.hours_to_nick_change=Math.max(0,Math.floor(720-(SERVER_TM-my_data.nick_tm)*0.001/3600));
-		this.hours_to_photo_change=Math.max(0,Math.floor(720-(SERVER_TM-my_data.avatar_tm)*0.001/3600));
-		
-		//определяем какие кнопки доступны
-		objects.pref_change_name_btn.alpha=(this.hours_to_nick_change>0||my_data.games<200||!SERVER_TM)?0.5:1;
-		objects.pref_arrow_left.alpha=(this.hours_to_photo_change>0||!SERVER_TM)?0.5:1;
-		objects.pref_arrow_right.alpha=(this.hours_to_photo_change>0||!SERVER_TM)?0.5:1;	
-		objects.pref_reset_avatar_btn.alpha=(this.hours_to_photo_change>0||!SERVER_TM)?0.5:1;	
-		
-	},
-	
-	send_info(msg,timeout){
-		
-		objects.pref_info.text=msg;
-		anim3.add(objects.pref_info,{alpha:[0,1,'linear']}, true, 0.25,false);
-		clearTimeout(this.info_timer);
-		this.info_timer=setTimeout(()=>{
-			anim3.add(objects.pref_info,{alpha:[1,0,'linear']}, false, 0.25,false);	
-		},timeout||3000);	
-	},
-	
-	check_time(last_time){
-
-
-		//провряем можно ли менять
-		const tm=Date.now();
-		const days_since_nick_change=~~((tm-last_time)/86400000);
-		const days_befor_change=30-days_since_nick_change;
-		const ln=days_befor_change%10;
-		const opt=[0,5,6,7,8,9].includes(ln)*0+[2,3,4].includes(ln)*1+(ln===1)*2;
-		const day_str=['дней','дня','день'][opt];
-		
-		if (days_befor_change>0){
-			objects.pref_info.text=[`Поменять можно через ${days_befor_change} ${day_str}`,`Wait ${days_befor_change} days`][LANG];
-			anim3.add(objects.pref_info,{alpha:[0,1,'easeBridge']}, false, 3,false);	
-			sound.play('locked');
-			return 0;
-		}
-		
-		return 1;
-	},
-	
-	async change_name_down(){
-		
-		if (!SERVER_TM){
-			this.send_info(['Ошибка получения серверного времени(((','Server time error!'][LANG]);
-			sound.play('locked');
-			return;
-		}
-		
-		if (my_data.games<200){
-			this.send_info(['Нужно сыграть 200 онлайн партий чтобы поменять имя(((','Need to play 200 online games to change!'][LANG]);
-			sound.play('locked');
-			return;
-		}
 				
+	chipDown(){
+		
+		objects.prefSelChipFrame.x=this.x
+		objects.prefSelChipFrame.y=this.y
+		objects.prefConfChipBtn.visible=this.id!==my_data.chip
+		pref.curChipId=this.id
+		if (objects.prefConfChipBtn.visible)
+			pref.sendInfo(['Нажмите % чтобы сохранить!','Press % to save'][LANG]);
+
+		
+	},
+	
+	confChipDown(){
+	
+		my_data.chip=this.curChipId
+		fbs.ref(`players/${my_data.uid}/chip`).set(my_data.chip)
+		this.sendInfo(['Вы изменили иконку игрока!','You have changed player icon!'][LANG])
+		objects.prefConfChipBtn.visible=false
+		
+	},
+	
+	async changeNameDown(){
+												
+		if(anim3.any_on()){
+			sound.play('locked');
+			return;
+		}
+
+		anim3.add(objects.prefChangeNameBtn,{scale_xy:[0.666,0.6,'ease2back']}, true, 0.1);
+
+		if (my_data.blocked){
+			sound.play('locked');
+			this.sendInfo('Функция недоступна, так как вы находитесь в черном списке');
+			return;
+		}
+
+
+		sound.play('click')
 		//провряем можно ли менять ник
 		if(this.hours_to_nick_change>0){
-			this.send_info(`Wait  ${this.hours_to_nick_change} ${this.getHoursEnding(this.hours_to_nick_change)}.`);
-			sound.play('locked');
-			return;
-		} 
-		
-		
-		sound.play('click');
-		
-		//получаем новое имя
-		const name=await keyboard.read(15);
-		if (name&&name.replace(/\s/g, '').length>3){			
-			
-			//обновляем данные о времени
-			my_data.nick_tm=SERVER_TM;
-			fbs.ref(`players/${my_data.uid}/nick_tm`).set(my_data.nick_tm);	
-						
-			my_data.name=name;	
-			fbs.ref(`players/${my_data.uid}/name`).set(my_data.name);			
-			
-			this.update_buttons();		
-			
-			objects.pref_name.set2(name,260);
-			this.send_info(['Вы изменили имя)))','Name is changed!'][LANG]);
-			sound.play('note');	
-			
-		}else{			
-			this.send_info(['Неправильное имя(((','Invalid name!'][LANG]);
-			anim3.add(objects.pref_info,{alpha:[0,1,'easeBridge']}, false, 3,false);			
-		}		
-	},
-	
-	async reset_avatar_down(){
-				
-		if (!SERVER_TM){
-			this.send_info(['Ошибка получения серверного времени(((','Server time error!'][LANG]);
+			this.sendInfo(`Имя можно поменять через ${this.hours_to_nick_change} ${this.getHoursEnding(this.hours_to_nick_change)}.`);
 			sound.play('locked');
 			return;
 		}
-								
-		if (anim3.any_on()||this.tex_loading) {
-			sound.play('blocked');
-			return;
-		}
-			
-		//провряем можно ли менять фото
-		if(this.hours_to_photo_change>0){
-			this.send_info([`Фото можно поменять через ${this.hours_to_photo_change}  ${this.getHoursEnding(this.hours_to_photo_change)}.`,`Wait ${this.hours_to_photo_change} hours to change`][LANG]);
-			sound.play('locked');
-			return;
-		} 		
-		
-		sound.play('click');
-		
-		this.cur_pic_url=my_data.orig_pic_url;		
-		
-		objects.pref_conf_photo_btn.visible=true;
-		this.tex_loading=1;
-		const t=await players_cache.my_texture_from(my_data.orig_pic_url);
-		objects.pref_avatar.set_texture(t);
-		this.tex_loading=0;
-	},
-	
-	conf_photo_down(){
-		
-		my_data.avatar_tm=SERVER_TM;		
-		fbs.ref(`players/${my_data.uid}/pic_url`).set(this.cur_pic_url);
-		fbs.ref(`players/${my_data.uid}/avatar_tm`).set(my_data.avatar_tm);			
-			
-		this.send_info(['Вы изменили фото)))','Your photo has been changed!'][LANG]);
-		sound.play('note');	
 
-		this.update_buttons();		
-		
-		//обновляем аватар в кэше
-		players_cache.update_avatar_forced(my_data.uid,this.cur_pic_url).then(()=>{
-			const my_card=objects.mini_cards.find(card=>card.uid===my_data.uid);
-			my_card.avatar.set_texture(players_cache[my_data.uid].texture);				
-		})	
+		const name=await keyboard.read(15);
+		if (name&&name.replace(/\s/g, '').length>3){
 			
-	},
-		
-	async arrow_down(dir){
-		
-		if (!SERVER_TM){
-			this.send_info(['Ошибка получения серверного времени(((','Server time error!'][LANG]);
-			sound.play('locked');
-			return;
+			my_data.name=name
+			my_data.nick_tm=SERVER_TM			
+			fbs.ref(`players/${my_data.uid}/nick_tm`).set(my_data.nick_tm);
+			fbs.ref(`players/${my_data.uid}/name`).set(my_data.name);
+			
+			set_state({})
+			
+			objects.prefName.set2(name,260)
+			
+			this.hours_to_nick_change=720
+			
+			this.sendInfo(['Вы изменили имя','Name is changed'][LANG])
+			sound.play('win')
+			
+		}else{
+			this.sendInfo(['Какая-то ошибка','Unknown error'][LANG])
 		}
 		
-		if (anim3.any_on()||this.tex_loading) {
+	},
+			
+	async avatarScroll(dir){
+		
+		if (anim3.any_on()||this.isLoading) {
 			sound.play('blocked');
 			return;
-		}				
+		}
 				
+								
 		//провряем можно ли менять фото
 		if(this.hours_to_photo_change>0){
-			this.send_info([`Фото можно поменять через ${this.hours_to_photo_change}  ${this.getHoursEnding(this.hours_to_photo_change)}.`,`Wait ${this.hours_to_photo_change} hours to change`][LANG]);
-			sound.play('locked');
+			this.sendInfo(`Фото можно поменять через ${this.hours_to_photo_change} ${this.getHoursEnding(this.hours_to_photo_change)}.`);
+			sound.play('locked')
 			return;
-		} 	
+		}
+				
+		const obj={'-1':objects.prefPhotoSwLeftBtn,'1':objects.prefPhotoSwRightBtn}[dir]
+		anim3.add(obj,{scale_xy:[0.666,0.6,'ease2back']}, true, 0.1);
 		
-		sound.play('click');
+		sound.play('click')
 				
 		//перелистываем аватары
 		this.avatar_swtich_cur+=dir;
-		if (this.avatar_swtich_cur===this.avatar_switch_center){
-			this.cur_pic_url=players_cache[my_data.uid].pic_url
-		}else{
+		if (this.avatar_swtich_cur===this.avatar_switch_center)
+			this.cur_pic_url=my_data.pic_url
+		else
 			this.cur_pic_url='mavatar'+this.avatar_swtich_cur;
-		}		
 		
-		objects.pref_conf_photo_btn.visible=true;		
-		this.tex_loading=1;		
+		objects.prefConfPhotoBtn.visible=this.avatar_swtich_cur!==this.avatar_switch_center
+				
+		this.isLoading=1;		
 		const t=await players_cache.my_texture_from(multiavatar(this.cur_pic_url));
-		objects.pref_avatar.set_texture(t);		
-		this.tex_loading=0;				
-	
+		this.isLoading=0;
+		
+		objects.prefAvatar.set_texture(t);
+		this.sendInfo(['Нажмите % чтобы сохранить!','Press % to save'][LANG]);
+
 	
 	},
+	
+	setThemePreview(id){
 		
-	sound_btn_down(){
+		const themeData=THEME_DATA[id]
+		const tarRating=themeData.rating
+		const tarGames=themeData.games	
 		
-		if(anim3.any_on()){
-			sound.play('locked');
-			return;			
+		objects.prefThemeLock.visible=(!my_data.premium && (my_data.rating<tarRating || my_data.games<tarGames))
+		
+		objects.prefDesignImg.texture=assets.themesPreview[id]
+		objects.prefBrdName.text=THEME_DATA[id].name
+
+		objects.prefConfBrdBtn.visible=id!==my_data.theme_id		
+		
+	},
+	
+	themeScroll(dir){
+		
+		const obj={'-1':objects.prefThemeSwLeftBtn,'1':objects.prefThemeSwRightBtn}[dir]
+		anim3.add(obj,{scale_xy:[0.666,0.6,'ease2back']}, true, 0.1);
+
+		sound.play('click')
+		
+		this.curPreviewThemeIndex+=dir
+		
+		if (this.curPreviewThemeIndex<=0)this.curPreviewThemeIndex=0
+		if (this.curPreviewThemeIndex>=assets.themesPreview.length)this.curPreviewThemeIndex=assets.themesPreview.length-1
+		
+		this.setThemePreview(this.curPreviewThemeIndex)
+		if (this.curPreviewThemeIndex!==my_data.theme_id)
+			this.sendInfo(['Нажмите % чтобы сохранить!','Press % to save'][LANG]);
+		
+	},
+	
+	async resetAvatarDown(){
+		
+		anim3.add(objects.prefResetAvatarBtn,{scale_xy:[0.666,0.6,'ease2back']}, true, 0.1,false);
+		
+		if (anim3.any_on()||this.isLoading) {
+			sound.play('blocked');
+			return;
+		}	
+		
+
+		if (my_data.blocked){
+			sound.play('blocked');
+			this.sendInfo('Функция недоступна, так как вы находитесь в черном списке');
+			return;
 		}
 		
+		//провряем можно ли менять фото
+		if(this.hours_to_photo_change>0){
+			this.sendInfo(`Фото можно поменять через ${this.hours_to_photo_change} ${this.getHoursEnding(this.hours_to_photo_change)}.`);
+			sound.play('locked')
+			return;
+		}
+		
+		sound.play('click')
+		
+
+		this.cur_pic_url=my_data.orig_pic_url;
+		this.isLoading=1;
+		const t=await players_cache.my_texture_from(my_data.orig_pic_url);
+		objects.prefAvatar.set_texture(t);
+		this.isLoading=0;
+		this.sendInfo(['Нажмите % чтобы сохранить!','Press % to save'][LANG]);
+		objects.prefConfPhotoBtn.visible=true
+	},
+						
+	soundBtnDown(){
+
+		if(anim3.any_on()){
+			sound.play('locked');
+			return;
+		}
+
+
 		sound.switch();
 		sound.play('click');
-		const tar_x=sound.on?370:323; //-38
-		anim3.add(objects.pref_sound_slider,{x:[objects.pref_sound_slider.x,tar_x,'linear']}, true, 0.1);	
 		
+		if (sound.on) objects.prefSndBcg.texture=assets.prefSndBcg
+		if (!sound.on) objects.prefSndBcg.texture=assets.prefSndOffImg
+
+
 	},
 		
-	switch_to_lobby(){
-		
-		this.close();
-		
-		//показываем лобби
-		anim3.add(objects.cards_cont,{x:[800,0,'linear']}, true, 0.2);		
-		anim3.add(objects.lobby_footer_cont,{y:[450,objects.lobby_footer_cont.sy,'linear']}, true, 0.2);
-		
-	},
-	
 	close(){
 		
 		//убираем контейнер
-		anim3.add(objects.pref_cont,{x:[objects.pref_cont.x,-800,'linear']}, false, 0.2);
+		anim3.add(objects.prefCont,{alpha:[1,0,'linear']}, false, 0.2);
 		anim3.add(objects.pref_footer_cont,{y:[objects.pref_footer_cont.y,450,'linear']}, false, 0.2);	
 		
 	},
-	
-	ok_btn_down(button_data){
+						
+	ok_btn_down(){
 		
 		if(anim3.any_on()){
 			sound.play('locked');
 			return;			
 		}
-		sound.play('click');		
-		this.switch_to_lobby();		
-	},
-	
-	conf_icon_down(){
 		
-		//фиксируем номер фишки если поменялся
-		if (my_data.chip!==pref.chip_id){
-			my_data.chip=pref.chip_id;
-			fbs.ref('players/'+my_data.uid+'/chip').set(my_data.chip);
-			this.send_info(['Вы изменили фишку!','Your chip icon is changed!'][LANG]);
-			objects.chip_sel_frame.alpha=0.4;
-			sound.play('note');	
-			const chip_spr=objects.pref_chip_icons[my_data.chip];
-			anim3.add(chip_spr,{scale_xy:[0.666, 1,'ease2back'],angle:[0,10,'ease2back']}, true, 0.5);	
-		}else{
-			sound.play('locked');	
-			this.send_info(['Это ваша текущая фишка!','This is your current chip!'][LANG]);
-		}
-	},	
-	
-	chip_down(){
-		
-		
-
-		const req=pref.ICONS_DATA[this.chip_id];
-		if(my_data.rating<req.rating&&my_data.games<req.games){		
-			sound.play('locked');	
-			anim3.add(objects.pref_info,{alpha:[0,1,'easeBridge']}, false, 3,false);	
-			objects.pref_info.text=[`Нужно: рейтинг>${req.rating} или игры>${req.games}`,`Need: rating>${req.rating} or games>${req.games}`][LANG];
-			return;
-		}		
-		
-		sound.play('click');	
-		//если это уже выбранная фишка
-		if (my_data.chip===this.chip_id)
-			objects.chip_sel_frame.alpha=0.4;
-		else
-			objects.chip_sel_frame.alpha=1;
-		
-		
-		
-		objects.chip_sel_frame.x=this.x;
-		objects.chip_sel_frame.y=this.y;
-		pref.chip_id=this.chip_id;
-		
-	},
-	
+		sound.play('click')
+		this.close();
+		main_menu.activate()
+			
+	}
+			
 }
 
 ad={
@@ -4316,43 +4412,42 @@ stickers={
 main_menu={
 
 	logo_dx : 0.2,
-
+	on:0,
 	
 	activate() {
 		
+		this.on=1
+		
 		//просто добавляем контейнер с кнопками
-		objects.bcg.texture=assets.bcg;
-		objects.bcg.visible = true;
+		objects.bcg.texture=assets.loader_bcg;
+		//objects.bcg.visible = true;
 		
 		//anim3.add(objects.maze_logo_top,{alpha: [0,1]}, true, 1,'easeInOutCubic');
-		anim3.add(objects.maze_logo,{alpha: [0,1,'linear'],y:[-200, objects.maze_logo.sy,'linear']}, true, 1);
-		anim3.add(objects.main_btns_cont,{y:[450, objects.main_btns_cont.sy,'linear'],alpha: [0,1,'linear']}, true, 0.75);
+		anim3.add(objects.mainBtnsCont,{y:[450, objects.mainBtnsCont.sy,'linear'],alpha: [0,1,'linear']}, true, 0.75);
 				
 		anim3.add(objects.flame_0,{alpha: [0,1,'linear']}, true, 0.5);
 		anim3.add(objects.flame_1,{alpha: [0,1,'linear']}, true, 0.2);
-		
+			
 		objects.flame_0.play();
 		objects.flame_1.play();
-		
-		objects.flame_0.animationSpeed=0.25;
-		objects.flame_1.animationSpeed=0.25;
 	},	
 
 	async close() {
 
-		anim3.add(objects.maze_logo,{alpha: [1,0,'linear']}, false, 0.5);
-		anim3.add(objects.main_btns_cont,{y:[ objects.main_btns_cont.y, 450,'linear'],alpha: [1,0,'linear']}, true, 0.5);
+		this.on=0
+		anim3.add(objects.mainBtnsCont,{y:[ objects.mainBtnsCont.y, 450,'linear'],alpha: [1,0,'linear']}, true, 0.5);
 		anim3.add(objects.flame_0,{alpha: [1,0,'linear']}, false, 0.5);
 		anim3.add(objects.flame_1,{alpha: [1,0,'linear']}, false, 0.2);
+		objects.flame_0.stop();
+		objects.flame_1.stop();
 	},
 
-	play_btn_down: async function () {
+	async playBtnDown() {
 
-		if (objects.big_msg_cont.visible === true || objects.id_cont.visible === true || objects.req_cont.visible === true ||  objects.main_btns_cont.ready === false) {
+		if (objects.big_msg_cont.visible || objects.id_cont.visible || objects.req_cont.visible ||  objects.mainBtnsCont.ready === false) {
 			sound.play('bad_move');
 			return;			
 		}
-
 
 		sound.play('click');
 
@@ -4360,10 +4455,22 @@ main_menu={
 		lobby.activate();
 
 	},
+	
+	prefBtnDown(){
+		
+		if (anim3.any_on()) {
+			sound.play('bad_move');
+			return;			
+		}
 
-	lb_btn_down () {
+		sound.play('click');
+		this.close();
+		pref.activate();
+	},
 
-		if (objects.big_msg_cont.visible === true || objects.req_cont.visible === true ||  objects.main_btns_cont.ready === false) {
+	lbBtnDown () {
+
+		if (anim3.any_on()) {
 			sound.play('bad_move');
 			return;			
 		}
@@ -4374,70 +4481,6 @@ main_menu={
 		lb.show();
 
 	},
-
-	rules_btn_down () {
-
-		if (objects.big_msg_cont.visible|| objects.req_cont.visible|| !objects.main_btns_cont.ready||!objects.rules_cont.ready) {
-			sound.play('bad_move');
-			return;			
-		}
-		
-		sound.play('click');
-		
-		//отображаем текущую фищку
-		this.chip_id=my_data.chip;
-		objects.chip_sel_frame.x=objects.chip_icons[my_data.chip].x-10;
-		objects.chip_sel_frame.y=objects.chip_icons[my_data.chip].y-10;
-	
-		anim3.add(objects.rules_cont,{y:[-450, objects.rules_cont.sy,'easeOutBack']}, true, 0.5);
-
-	},
-
-	tutor_btn_down(){
-		
-		if (objects.big_msg_cont.visible|| objects.req_cont.visible||anim3.any_on()) {
-			sound.play('locked');
-			return
-		};
-		
-		sound.play('click')
-		this.close();
-		game_tutor.start();
-		
-	},
-
-	rules_ok_down () {
-		
-		if (objects.big_msg_cont.visible === true || objects.req_cont.visible === true ||  objects.rules_cont.ready === false) {
-			sound.play('bad_move');
-			return;			
-		}
-		
-		sound.play('click');
-		
-
-		
-		anim3.add(objects.rules_cont,{y:[objects.rules_cont.y,-450,'easeInBack']}, false, 0.5);
-	},
-
-	async chat_btn_down() {
-		
-		if (anim3.any_on()===true) {
-			sound.play('locked');
-			return
-		};
-
-		sound.play('click');
-
-		await this.close();
-		
-		chat.activate();
-		
-		
-	},
-	
-
-
 }
 
 chat={
@@ -4862,24 +4905,35 @@ lb={
 	cards_pos: [[370,10],[380,70],[390,130],[380,190],[360,250],[330,310],[290,370]],
 	last_update:0,
 
+	getRandomBrightTint(minBrightness = 200) {
+		const range = 255 - minBrightness;
+		const r = Math.floor(Math.random() * range) + minBrightness;
+		const g = Math.floor(Math.random() * range) + minBrightness;
+		const b = Math.floor(Math.random() * range) + minBrightness;
+		
+		return (r << 16) | (g << 8) | b;
+	},
+
 	show() {
 
 		objects.bcg.texture=assets.lb_bcg;
-		anim3.add(objects.bcg,{alpha:[0,1,'linear']}, true, 0.5);
+		anim3.add(objects.lbCont,{alpha:[0,1,'linear']}, true, 0.5);
 
-		anim3.add(objects.lb_1_cont,{x:[-150, objects.lb_1_cont.sx,'easeOutBack']}, true, 0.5);
-		anim3.add(objects.lb_2_cont,{x:[-150, objects.lb_2_cont.sx,'easeOutBack']}, true, 0.5);
-		anim3.add(objects.lb_3_cont,{x:[-150, objects.lb_3_cont.sx,'easeOutBack']}, true, 0.5);
-		anim3.add(objects.lb_cards_cont,{x:[450, 0,'easeOutCubic']}, true, 0.5);
+		//anim3.add(objects.lb_1_cont,{x:[-150, objects.lb_1_cont.sx,'easeOutBack']}, true, 0.5);
+		//anim3.add(objects.lb_2_cont,{x:[-150, objects.lb_2_cont.sx,'easeOutBack']}, true, 0.5);
+		//anim3.add(objects.lb_3_cont,{x:[-150, objects.lb_3_cont.sx,'easeOutBack']}, true, 0.5);
+		//anim3.add(objects.lb_cards_cont,{x:[450, 0,'easeOutCubic']}, true, 0.5);
 
-		objects.lb_cards_cont.visible=true;
-		objects.lb_back_btn.visible=true;
+		//objects.lb_cards_cont.visible=true;
+		//objects.lb_back_btn.visible=true;
 
 		for (let i=0;i<7;i++) {
 			objects.lb_cards[i].x=this.cards_pos[i][0];
-			objects.lb_cards[i].y=this.cards_pos[i][1];
-			objects.lb_cards[i].place.text=(i+4)+".";
-
+			objects.lb_cards[i].y=i*62-3;
+			objects.lb_cards[i].place.text=(i+4);
+			const randTint=this.getRandomBrightTint(180)
+			objects.lb_cards[i].bcgFrame.tint=randTint
+			objects.lb_cards[i].name.tint=0xffffcc
 		}
 
 		if (Date.now()-this.last_update>120000){
@@ -4892,25 +4946,20 @@ lb={
 
 	close() {
 
-
-		objects.lb_1_cont.visible=false;
-		objects.lb_2_cont.visible=false;
-		objects.lb_3_cont.visible=false;
-		objects.lb_cards_cont.visible=false;
-		objects.lb_back_btn.visible=false;
+		objects.lbCont.visible=false
 		objects.bcg.texture=assets.bcg;
 
 	},
 
 	back_btn_down() {
 
-		if (anim3.any_on()===true) {
+		if (anim3.any_on()) {
 			sound.play('locked');
 			return
 		};
 
 
-		sound.play('close_it');
+		sound.play('close');
 		this.close();
 		main_menu.activate();
 
@@ -4928,10 +4977,10 @@ lb={
 		}
 
 		for (let i=0;i<7;i++){
-			top[i+3]={};
-			top[i+3].t_name=objects.lb_cards[i].name;
-			top[i+3].t_rating=objects.lb_cards[i].rating;
-			top[i+3].avatar=objects.lb_cards[i].avatar;
+			top[i+3]={}
+			top[i+3].t_name=objects.lb_cards[i].name
+			top[i+3].t_rating=objects.lb_cards[i].rating
+			top[i+3].avatar=objects.lb_cards[i].avatar
 		}
 
 		//создаем сортированный массив лидеров
@@ -4962,7 +5011,7 @@ lb={
 			const leader=leaders_array[i];
 			await players_cache.update(leader.uid,{source:'lb'});
 			const target=top[i];
-			target.avatar.set_texture(players_cache[leader.uid].texture)
+			target.avatar.set_texture(players_cache[leader.uid].texture||assets.avatarHolder)
 		}
 
 	}
@@ -5008,6 +5057,7 @@ lobby={
 
 		}
 
+		objects.bcg.texture=assets.bcg
 		anim3.add(objects.cards_cont, {alpha: [0, 1, 'linear']}, true, 0.1);
 		anim3.add(objects.lobby_footer_cont, {y: [450, objects.lobby_footer_cont.sy, 'linear']}, true, 0.1);
 		anim3.add(objects.lobby_header_cont, {y: [-50, objects.lobby_header_cont.sy, 'linear']}, true, 0.1);
@@ -5055,7 +5105,7 @@ lobby={
 
 		//убираем контейнер
 		anim3.add(objects.cards_cont, {x: [objects.cards_cont.x, 800, 'linear']}, false, 0.2);
-		anim3.add(objects.pref_cont, {x: [-800, objects.pref_cont.sx, 'linear']}, true, 0.2);
+		anim3.add(objects.prefCont, {x: [-800, objects.prefCont.sx, 'linear']}, true, 0.2);
 
 		//меняем футер
 		anim3.add(objects.lobby_footer_cont, {y: [objects.lobby_footer_cont.y, 450, 'linear']}, false, 0.2);
@@ -5381,6 +5431,7 @@ lobby={
 			card.avatar.visible = true
 			card.avatar_frame.visible = true
 			card.name_text.visible = true
+			card.t_country.visible = true
 
 			card.name=params.name
 			card.name_text.set2(params.name,105)
@@ -5392,8 +5443,10 @@ lobby={
 			const a_tex=players_cache[card.uid].texture
 			if (a_tex)
 				card.avatar.set_texture(a_tex)
-			else
-				players_cache.update(card.uid)
+			else{
+				card.avatar.set_texture(assets.avatarHolder)
+				players_cache.update(card.uid)				
+			}
 
 			//console.log(`новая карточка ${i} ${params.uid}`)
 			return;
@@ -5430,6 +5483,7 @@ lobby={
 			card.avatar1_frame.visible = false;
 			card.avatar2_frame.visible = false;
 			card.name_text.visible = false;
+			card.t_country.visible = false;
 
 			//Включаем элементы стола
 			card.table_rating_hl.visible=true;
@@ -5475,16 +5529,19 @@ lobby={
 		for (const card of objects.mini_cards){
 			if (!card.visible) continue
 
-			if (card.type==='single')
-				if (card.uid===uid)
-					card.avatar.set_texture(pdata.texture)
-
+			if (card.type==='single'){				
+				if (card.uid===uid){
+					card.avatar.set_texture(pdata.texture||assets.avatarHolder)						
+					card.t_country.text=pdata.country	
+				}				
+			}
+			
 			if (card.type==='table'){
 				if (card.uid1===uid)
-					card.avatar1.set_texture(pdata.texture)
+					card.avatar1.set_texture(pdata.texture||assets.avatarHolder)
 
 				if (card.uid2===uid)
-					card.avatar2.set_texture(pdata.texture)
+					card.avatar2.set_texture(pdata.texture||assets.avatarHolder)
 			}
 		}
 		
@@ -5683,7 +5740,7 @@ lobby={
 
 		if (objects.invite_cont.visible) this.close_invite_dialog()
 		if (objects.td_cont.visible) this.close_table_dialog()
-		if (objects.pref_cont.visible) pref.close()		
+		if (objects.prefCont.visible) pref.close()		
 
 		//плавно все убираем
 		anim3.add(objects.cards_cont, {alpha: [1, 0, 'linear']}, false, 0.1)
@@ -6212,6 +6269,145 @@ auth2={
 
 }
 
+tut={
+	page:0,
+	clickShown:0,
+	header1data:[
+		['ОСНОВНАЯ ЦЕЛЬ','RULE #1'],
+		['БАЗОВЫЙ ХОД','SIMPLE MOVE'],
+		['УСТАНОВКА СТЕНЫ','WALL PLACEMENT'],
+		['ЗАПРЕЩЕННЫЙ ХОД','WALL PLACEMENT'],
+		['ДРУГИЕ ХОДЫ','OTHER MOVES'],
+		['КАК НАЧАТЬ ИГРУ','START FIRST GAME'],
+		['КОНЕЦ ТУТОРИАЛА','FINISH']	
+	],
+	header2data: [
+		['ПЕРЕМЕСТИТЕ СВОЮ ФИШКУ ИЗ НАЧАЛЬНОГО РЯДА В ПРОТИВОПОЛОЖНЫЙ. ПОБЕЖДАЕТ ПЕРВЫЙ ИГРОК, КОТОРЫЙ СДЕЛАЕТ ЭТО.', 'MOVE YOUR PIECE FROM THE STARTING ROW TO THE OPPOSITE ROW. THE FIRST PLAYER TO DO SO WINS.'],
+		['ЧТОБЫ СДЕЛАТЬ ХОД, НАЖМИТЕ НА ФИШКУ, А ЗАТЕМ НА ЦЕЛЕВУЮ КЛЕТКУ. ДОПУСТИМЫЕ ХОДЫ ОТМЕЧЕНЫ КВАДРАТАМИ.', 'TO MAKE A MOVE, CLICK ON A PIECE AND THEN ON THE TARGET SQUARE. VALID MOVES ARE HIGHLIGHTED.'],
+		['ЗАБЛОКИРУЙТЕ ПРОХОД СОПЕРНИКУ ПОСТАВИВ СТЕНУ. НАЖИМАЙТЕ НА КЛЕТКУ ПОКА НЕ ВЫБЕРИТЕ ПОДХОДЯЩЕЕ ПОЛОЖЕНИЕ, ЗАТЕМ НАЖМИТЕ ПОДТВЕРДИТЬ.', 'BLOCK YOUR OPPONENTS PATH BY PLACING A WALL. CLICK ON A SQUARE UNTIL YOU SELECT THE DESIRED POSITION, THEN CLICK CONFIRM.'],
+		['НЕЛЬЗЯ ПОЛНОСТЬЮ ОТРЕЗАТЬ СОПЕРНИКА ОТ ПУТИ К ФИНИШУ.', 'YOU CANNOT COMPLETELY CUT OFF AN OPPONENT FROM THE PATH TO THE FINISH LINE'],
+		['ЕСЛИ ПРОХОД ЗАБЛОКИРОВАН, ТО ВОЗМОЖНЫ ДОПОЛНИТЕЛЬНЫЕ ОБХОДНЫЕ ПУТИ', 'IF THE PASSAGE IS BLOCKED, ALTERNATIVE ROUTES MAY BE AVAILABLE'],
+		['НАЖМИТЕ НА КАРТОЧКУ ИГРОКА, ЧТОБЫ ПРИГЛАСИТЬ ЕГО.', 'TAP THE PLAYER CARD TO INVITE'],
+		['НАЖМИТЕ ЧТОБЫ ЗАВЕРШИТЬ ТУТОРИАЛ И ПРИСТУПИТЬ К ИГРЕ', 'CLICK TO FINISH TUTORIAL']
+	],
+	activePicID:0,
+	closeResolver:0,
+	async activate(){
+		
+		await main_loader.loadTut()
+		anim3.add(objects.tutCont, {alpha: [0, 1, 'linear']}, true, 1)
+		this.switch_down(0)
+		
+		return new Promise(r=>{
+			this.closeResolver=r
+		})
+	},
+	
+	setPic(picHolderID,picID){	
+		
+		
+		const holder=objects.tutPics[picHolderID]
+		const pic=assets['tutPic'+picID]
+		if(!pic) return
+		holder.texture=pic
+		const a=pic.width/pic.height
+		holder.width=holder.height*a
+		
+	},
+	
+	async switch_down(dir){
+
+		const nextPicID=this.activePicID+dir
+		
+		if (nextPicID<0 || nextPicID>this.header1data.length-1) return
+
+		objects.tutHeader1.text=this.header1data[nextPicID][LANG]
+		objects.tutHeader2.text=this.header2data[nextPicID][LANG]
+
+		//кнопка
+		const minX=293
+		const maxX=467
+		const stepX=(maxX-minX)/(this.header1data.length-1)
+		objects.tutBtnIcon.x=minX+stepX*nextPicID
+
+		this.activePicID=nextPicID
+		
+		const incomingX = 400 + dir * 400
+		const outgoingX = 400 - dir * 400
+
+		objects.tutPics[0].x = 400
+		objects.tutPics[1].x = incomingX
+		this.setPic(1, this.activePicID)
+
+		anim3.add(objects.tutPics[0], { x: [400, outgoingX, 'linear'] }, true, 0.2)
+		await anim3.add(objects.tutPics[1], { x: [incomingX, 400, 'linear'] }, true, 0.2)
+
+		objects.tutPics[0].x = 400
+		objects.tutPics[1].x = incomingX
+		this.setPic(0, this.activePicID)
+
+	},
+		
+	async sendShowClick(){
+		
+		if (this.clickShown) return
+		this.clickShown=1
+		objects.tutHand.texture=assets.tutHandImg
+		await anim3.add(objects.tutHand,{x:[800, 70,'linear'],y:[450,50,'linear']}, true, 0.5);
+		await new Promise(r=>setTimeout(r,300)) 
+		objects.tutHand.texture=assets.tutHandClickImg
+		await new Promise(r=>setTimeout(r,100)) 
+		objects.tutHand.texture=assets.tutHandImg
+		await new Promise(r=>setTimeout(r,100)) 
+		objects.tutHand.texture=assets.tutHandClickImg
+		await new Promise(r=>setTimeout(r,100)) 
+		objects.tutHand.texture=assets.tutHandImg
+		await new Promise(r=>setTimeout(r,100)) 
+		objects.tutHand.texture=assets.tutHandClickImg
+		await new Promise(r=>setTimeout(r,100)) 
+		objects.tutHand.texture=assets.tutHandImg
+		await new Promise(r=>setTimeout(r,350)) 
+		await anim3.add(objects.tutHand,{x:[70,-100,'linear'],y:[50,-100,'linear']}, false, 0.15);
+		
+	},
+	
+	close(){
+		
+		this.closeResolver(1)
+		sound.play('close')
+		anim3.add(objects.tutCont, {alpha: [1, 0, 'linear']}, false, 0.25)
+		
+	},
+	
+	bcgDown(e){
+		
+		if (anim3.any_on()) {
+			sound.play('locked');
+			return;
+		}
+		
+		sound.play('click')
+		
+		const mx=e.data.global.x/app.stage.scale.x
+		const my=e.data.global.y/app.stage.scale.y
+		
+		//кнопка закрытия
+		if (my<90&&mx>600){
+			this.close()
+			return
+		}	
+		
+		if(mx<210) this.switch_down(-1)
+		if(mx>580) this.switch_down(1)
+			
+		if (this.activePicID===this.header1data.length-1)
+			if (mx>270&&mx<540)
+				this.close()
+		
+	}
+	
+}
+
 function resize() {
     const vpw = document.body.clientWidth;  // Width of the viewport
     const vph = document.body.clientHeight; // Height of the viewport
@@ -6289,17 +6485,77 @@ main_loader={
 
 	async load1(){
 
-		document.getElementById("m_progress").style.display = 'flex';
+		//ресурсы
+		const loader=new PIXI.Loader();
+
+		//добавляем фон отдельно
+		loader.add('loader_bcg',git_src+`res/common/loader_bcg_${['ru','en'][LANG]}_img.jpg`);
+		loader.add('loader_bar_frame',git_src+'res/common/loader_bar_frame_img.png');
+		loader.add('loader_bar_bcg',git_src+'res/common/loader_bar_bcg_img.png');
+		loader.add('harpseal',COM_URL+"/fonts/harpseal_numbers_64/f.fnt");
+
+		//добавляем основной загрузочный манифест
+		loader.add('main_load_list',git_src+'main_load_list.txt');
+
+		await new Promise(res=>loader.load(res))
+
+		//переносим все в ассеты
+		for (const res_name in loader.resources){
+			const res=loader.resources[res_name];
+			assets[res_name]=res.texture||res.sound||res.data;
+		}
+
+		//элементы загрузки
+		objects.loader_cont=new PIXI.Container();
+
+		objects.bcg=new PIXI.Sprite(assets.loader_bcg);
+		objects.bcg.width=820;
+		objects.bcg.height=470;
+		objects.bcg.x=-10;
+		objects.bcg.y=-10;
+
+		objects.loader_bar_mask=new PIXI.Graphics();
+		objects.loader_bar_mask.beginFill(0xff0000);
+		objects.loader_bar_mask.drawRect(0, 0, 240, 50);
+		objects.loader_bar_mask.endFill(0xff0000);
+		objects.loader_bar_mask.x=280;
+		objects.loader_bar_mask.y=370;
+		objects.loader_bar_mask.width=0;
+
+		objects.loader_bar_frame=new PIXI.Sprite(assets.loader_bar_frame);
+		objects.loader_bar_frame.x=270;
+		objects.loader_bar_frame.y=objects.loader_bar_mask.y
+		objects.loader_bar_frame.width=260;
+		objects.loader_bar_frame.height=50;
+
+		objects.loader_bar_bcg=new PIXI.Sprite(assets.loader_bar_bcg);
+		objects.loader_bar_bcg.x=270;
+		objects.loader_bar_bcg.y=objects.loader_bar_mask.y
+		objects.loader_bar_bcg.width=260;
+		objects.loader_bar_bcg.height=50;
+		objects.loader_bar_bcg.mask=objects.loader_bar_mask;
+		
+		objects.tLoaderProgress=new PIXI.BitmapText('', {fontName: 'harpseal_numbers_64',fontSize:35,align: 'center'})
+		objects.tLoaderProgress.tint=0xF4B183
+		objects.tLoaderProgress.anchor.set(0.5,0.5)
+		objects.tLoaderProgress.x=405
+		objects.tLoaderProgress.y=422
+
+
+		objects.loader_cont.addChild(objects.loader_bar_frame,objects.loader_bar_bcg,objects.loader_bar_mask,objects.tLoaderProgress);
+		app.stage.addChild(objects.bcg,objects.loader_cont);
+
+	},
+
+	async load2(){
+
 
 		//подпапка с ресурсами
 		let lang_pack = ['RUS','ENG'][LANG];
 
-		git_src='https://akukamil.github.io/quoridor/'
-		//git_src=''
-
-
 		const loader=new PIXI.Loader();
-		loader.add("m2_font", COM_URL+"/fonts/bahnschrift48/f.fnt");
+		//loader.add("m2_font", COM_URL+"/fonts/bahnschrift48s/f.fnt");
+		loader.add("m3_font", "fonts/bahnschrift48s/f.fnt");
 
 		loader.add('click',git_src+'/sounds/click.mp3');
 		loader.add('locked',git_src+'/sounds/locked.mp3');
@@ -6320,24 +6576,32 @@ main_loader={
 		loader.add('note',git_src+'sounds/note.mp3');
 		loader.add('online_msg',git_src+'sounds/online_msg.mp3');
 		loader.add('gw_move',git_src+'sounds/gw_move.mp3');
+		loader.add('confirm_dlg',git_src+'sounds/confirm_dlg.mp3');
+		loader.add('chatMsg',git_src+'sounds/chatMsg.mp3');
+			
+		loader.add('chips_pack',git_src+'res/common/chips_pack.png');
+		loader.add('flame_pack',git_src+'res/common/flame_pack.png');
+		loader.add('themePreviewPack',git_src+'res/common/themePreviewPack.png');
 			
 		//добавляем текстуры стикеров
-		for (let i=0;i<16;i++)
-			loader.add("sticker_texture_"+i, git_src+"/stickers/"+i+".png");
+		for (let i=0;i<16;i++)			
+			loader.add("sticker_texture_"+i, `${COM_URL}/stickers/${i}.png`);
 		
 		//добавляем из листа загрузки
+		const load_list=eval(assets.main_load_list);
 		for (let i = 0; i < load_list.length; i++)
-			if (load_list[i].class === "sprite" || load_list[i].class === "image" )
-				loader.add(load_list[i].name, git_src+'res/'+lang_pack+'/'+load_list[i].name+"."+load_list[i].image_format);		
-
-		loader.onProgress.add(l=>{
-			document.getElementById("m_bar").style.width =  Math.round(l.progress)+"%";
-		})
+			if (load_list[i].class ==='sprite'|| load_list[i].class ==='image')
+				loader.add(load_list[i].name, git_src+'res/'+lang_pack + '/' + load_list[i].name + '.' +  load_list[i].image_format);
 		
-		await new Promise(r=> loader.load(r))
+		//создаем спрайты и массивы спрайтов и запускаем первую часть кода
+		loader.onProgress.add(ldr=>{
+			objects.loader_bar_mask.width=240*ldr.progress*0.01;
+			objects.tLoaderProgress.text=Math.floor(ldr.progress)+'%'
+		});
+		await new Promise(r=> loader.load(r));
+		
 		
 		//переносим все в ассеты
-		await new Promise(res=>loader.load(res))
 		for (const res_name in loader.resources){
 			const res=loader.resources[res_name]
 			assets[res_name]=res.texture||res.sound||res.data;		
@@ -6345,16 +6609,113 @@ main_loader={
 		
 		this.divide_texture(assets.flame_pack,80,180,'flame')
 		this.divide_texture(assets.chips_pack,80,80,'chips')
+		this.divide_texture(assets.themePreviewPack,140,140,'themesPreview')
 	
+		await anim3.add(objects.loader_cont,{alpha:[1,0,'linear']}, false, 0.5);
+
+	
+		this.process_load_list(load_list)	
 		
-		//убираем элементы загрузки
-		document.getElementById("m_progress").outerHTML='';
+
+	},
+
+	async loadTut(){
+		
+		const loader=new PIXI.Loader()
+		const langPack=['RUS','ENG'][LANG];
+				
+		//добавляем основной загрузочный манифест
+		loader.add('tut_load_list',git_src+'tut_load_list.txt')
+		await new Promise(res=>loader.load(res))
+				
+		//добавляем из листа загрузки
+		const load_list=eval(loader.resources.tut_load_list.data);
+		for (let i = 0; i < load_list.length; i++)
+			if (load_list[i].class ==='sprite'|| load_list[i].class ==='image')
+				loader.add(load_list[i].name, git_src+`res/TUT_${langPack}/` + load_list[i].name + '.' +  load_list[i].image_format);
+		
+		await new Promise(res=> loader.load(res));
+		
+		//переносим все в ассеты
+		for (const res_name in loader.resources){
+			const res=loader.resources[res_name];
+			assets[res_name]=res.texture||res.sound||res.data;
+		}
+		
+		this.process_load_list(load_list)
+		
+	},
+
+	process_load_list(load_list){
+		
+		//создаем спрайты и массивы спрайтов и запускаем первую часть кода		
+		for (let i = 0; i < load_list.length; i++) {
+			const obj_class = load_list[i].class;
+			const obj_name = load_list[i].name;
+			console.log('Processing: ' + obj_name)
+
+			switch (obj_class) {
+			case "sprite":
+				objects[obj_name] = new PIXI.Sprite(assets[obj_name]);
+				eval(load_list[i].code0);
+				break;
+
+			case "block":
+				if (obj_name==='cells')
+					console.log(load_list[i].code)
+				eval(load_list[i].code0);
+				break;
+
+			case "cont":
+				eval(load_list[i].code0);
+				break;
+
+			case "array":
+				var a_size=load_list[i].size;
+				objects[obj_name]=[];
+				for (var n=0;n<a_size;n++)
+					eval(load_list[i].code0);
+				break;
+			}
+		}
+
+		//обрабатываем вторую часть кода в объектах
+		for (let i = 0; i < load_list.length; i++) {
+			const obj_class = load_list[i].class;
+			const obj_name = load_list[i].name;
+			console.log('Processing: ' + obj_name)
+
+
+			switch (obj_class) {
+			case "sprite":
+				eval(load_list[i].code1);
+				break;
+
+			case "block":
+				eval(load_list[i].code1);
+				break;
+
+			case "cont":
+				eval(load_list[i].code1);
+				break;
+
+			case "array":
+				var a_size=load_list[i].size;
+					for (var n=0;n<a_size;n++)
+						eval(load_list[i].code1);	;
+				break;
+			}
+		}
 
 	}
+
 
 }
 
 async function init_game_env(lng) {
+		
+	//git_src='https://akukamil.github.io/quoridor/'
+	git_src=''
 		
 	await define_platform_and_language();
 	console.log(game_platform, LANG);		
@@ -6362,13 +6723,10 @@ async function init_game_env(lng) {
 	//получаем данные об игроке из социальных сетей
 	await auth2.init();		
 	
-	//отображаем шкалу загрузки
-	document.body.innerHTML='<style>html,body {margin: 0;padding: 0;height: 100%;	}body {display: flex;align-items: center;justify-content: center;background-color: rgba(41,41,41,1);flex-direction: column	}#m_progress {	  background: #1a1a1a;	  justify-content: flex-start;	  border-radius: 5px;	  align-items: center;	  position: relative;	  padding: 0 5px;	  display: none;	  height: 50px;	  width: 70%;	}	#m_bar {	  box-shadow: 0 1px 0 rgba(255, 255, 255, .5) inset;	  border-radius: 5px;	  background: rgb(119, 119, 119);	  height: 70%;	  width: 0%;	}	</style></div><div id="m_progress">  <div id="m_bar"></div></div>';
-				
+	document.body.innerHTML='<style>html,body {margin: 0;padding: 0;height: 100%;}body {display: flex;align-items:center;justify-content: center;background-color: rgba(0,70,70,1)}</style>';
+
 	if (game_platform==='CRAZYGAMES') window.CrazyGames.SDK.game.loadingStart()
 				
-	//ждем когда загрузятся ресурсы
-	await main_loader.load1();
 
 	//убираем загрузочные данные
 	//document.getElementById("m_bar").outerHTML = "";
@@ -6394,7 +6752,22 @@ async function init_game_env(lng) {
 	app.stage = new PIXI.Container();
 	app.renderer = new PIXI.Renderer({width:M_WIDTH, height:M_HEIGHT,antialias:true});
 	document.body.appendChild(app.renderer.view).style["boxShadow"] = "0 0 15px #000000";
-	document.body.style.backgroundColor = 'rgb(141,211,200)';
+	document.body.style.backgroundColor = 'rgb(6,47,54)';
+
+	resize();
+	window.addEventListener("resize", resize);
+
+	//запускаем главный цикл
+	main_loop.start()
+	
+	//ждем когда загрузятся ресурсы
+	await main_loader.load1();
+	await main_loader.load2();
+	
+	objects.flame_0.animationSpeed=0.25;
+	objects.flame_1.animationSpeed=0.25;
+	objects.flame_0.play();
+	objects.flame_1.play();
 
 	//доп функция для текста битмап
 	PIXI.BitmapText.prototype.set2=function(text,w){		
@@ -6426,79 +6799,11 @@ async function init_game_env(lng) {
 		this.endFill();	
 	}
 	
-
-	resize();
-	window.addEventListener("resize", resize);
-
-    //создаем спрайты и массивы спрайтов и запускаем первую часть кода
-    for (let i = 0; i < load_list.length; i++) {
-        const obj_class = load_list[i].class;
-        const obj_name = load_list[i].name;
-		console.log('Processing: ' + obj_name)
-
-        switch (obj_class) {
-        case "sprite":
-            objects[obj_name] = new PIXI.Sprite(assets[obj_name]);
-            eval(load_list[i].code0);
-            break;
-
-        case "block":
-            eval(load_list[i].code0);
-            break;
-
-        case "cont":
-            eval(load_list[i].code0);
-            break;
-
-        case "array":
-			var a_size=load_list[i].size;
-			objects[obj_name]=[];
-			for (var n=0;n<a_size;n++)
-				eval(load_list[i].code0);
-            break;
-        }
-    }
-
-    //обрабатываем вторую часть кода в объектах
-    for (let i = 0; i < load_list.length; i++) {
-        const obj_class = load_list[i].class;
-        const obj_name = load_list[i].name;
-		console.log('Processing: ' + obj_name)
-		
-		
-        switch (obj_class) {
-        case "sprite":
-            eval(load_list[i].code1);
-            break;
-
-        case "block":
-            eval(load_list[i].code1);
-            break;
-
-        case "cont":	
-			eval(load_list[i].code1);
-            break;
-
-        case "array":
-			var a_size=load_list[i].size;
-				for (var n=0;n<a_size;n++)
-					eval(load_list[i].code1);	;
-            break;
-        }
-    }
-	
-	main_menu.activate()
-	console.clear()
-	
-	//анимация лупы
-	some_process.loup_anim=function() {
-		objects.id_loup.x=20*Math.sin(TM.s*8)+100;
-		objects.id_loup.y=20*Math.cos(TM.s*8)+130;
-	}
-
-	//запускаем главный цикл
-	main_loop.start()
-		
+	//id container
+	anim3.add(objects.id_cont,{y:[-200,objects.id_cont.sy,'easeOutBack']}, true, 0.5);	
+	some_process.idAnim=function() {objects.idLoading.rotation=TM.s*10}
+						
+	objects.idLogs.text='Loading players data...'
 	//получаем остальные данные об игроке
 	const other_data = await fbs_once("players/"+my_data.uid)
 
@@ -6507,9 +6812,14 @@ async function init_game_env(lng) {
 	my_data.games = (other_data?.games) || 0;
 	my_data.name=other_data?.name || my_data.name;
 	my_data.chip = (other_data?.chip) || 0;
+	my_data.theme_id = other_data?.theme_id || 0;
 	my_data.nick_tm = other_data?.nick_tm || 0;
 	my_data.avatar_tm = other_data?.avatar_tm || 0;
 	my_data.country = other_data?.country || await auth2.get_country_code() || await auth2.get_country_code2() 
+			
+	//загружаем тему
+	objects.idLogs.text='Loading board design...'
+	pref.loadTheme(my_data.theme_id)
 	
 	ROOM_NAME='states';
 	
@@ -6522,18 +6832,21 @@ async function init_game_env(lng) {
 	else
 		my_data.pic_url=my_data.orig_pic_url
 	
-	//добавляем страну к имени если ее нет
-	if (!auth2.get_country_from_name(my_data.name)&&my_data.country)
-		my_data.name=`${my_data.name} (${my_data.country})`
+	//убираем страну из имени
+	const countryS =auth2.get_country_from_name(my_data.name);
+	if (countryS)		
+		my_data.name=my_data.name.slice(0, -5);
 		
 	//загружаем мои данные в кэш
+	objects.idLogs.text='Updating cache...'
 	players_cache.update_params(my_data.uid,{pic_url:my_data.pic_url,rating:my_data.rating,country:my_data.country,name:my_data.name});
 	await players_cache.update(my_data.uid);
 	
 	//устанавливаем фотки в попап
 	objects.my_avatar.texture=players_cache[my_data.uid].texture;
-	objects.id_avatar.texture=players_cache[my_data.uid].texture;
-	objects.id_name.set2(my_data.name,150);		
+	objects.idAvatar.texture=players_cache[my_data.uid].texture
+	objects.id_name.set2(my_data.name,150)
+	objects.id_rating.text=my_data.rating
 		
 	//отключение от игры и удаление не нужного
 	firebase.database().ref("inbox/"+my_data.uid).onDisconnect().remove();
@@ -6549,7 +6862,7 @@ async function init_game_env(lng) {
 	fbs.ref("inbox/"+my_data.uid).on('value', s => { process_new_message(s.val())})
 
 	//обновляем данные в файербейс так как могли поменяться имя или фото
-	fbs.ref('players/'+my_data.uid).set({
+	fbs.ref('players/'+my_data.uid).update({
 		name:my_data.name,
 		country:my_data.country,
 		pic_url: my_data.pic_url,
@@ -6566,20 +6879,22 @@ async function init_game_env(lng) {
 	fbs.ref('inbox/'+my_data.uid).set({message:'CLIEND_ID',tm:Date.now(),client_id});
 
 	//устанавливаем мой статус в онлайн
-	set_state({state : 'o'});
+	set_state({state:'o'});
 	
 	//это событие когда меняется видимость приложения
 	document.addEventListener("visibilitychange", vis_change);
 
 	//keep-alive сервис
 	setInterval(function()	{keep_alive()}, 40000);
-
 	
+	objects.idLogs.text='Loading game server...'
 	await my_ws.init();
 	
+	objects.idLogs.text='Getting current time...'
 	SERVER_TM||=await my_ws.get_tms()
 	
 	//ждем загрузки чата
+	objects.idLogs.text='Loading chat...'
 	await Promise.race([
 		chat.init(),
 		new Promise(resolve=> setTimeout(() => {console.log('chat is not loaded!');resolve()}, 5000))
@@ -6588,11 +6903,7 @@ async function init_game_env(lng) {
 	if (game_platform==='CRAZYGAMES')
 		window.CrazyGames.SDK.game.loadingStop();
 
-	//ждем и убираем попап
-	await new Promise(r => setTimeout(r, 500));
-	
-	anim3.add(objects.id_cont,{y:[objects.id_cont.y, -200,'easeInBack']}, false, 0.25);
-	
+		
 	some_process.loup_anim=function() {}
 		
 	//событие ролика мыши в карточном меню
@@ -6608,6 +6919,17 @@ async function init_game_env(lng) {
 		connected = 0;
 	  }
 	})
+	
+	//ждем и убираем попап
+	await new Promise(r => setTimeout(r, 1000));
+	some_process.idAnim = function(){};
+	anim3.add(objects.id_cont,{y:[objects.id_cont.y,-180,'easeInBack']}, false, 0.6);	
+	
+	
+	//показыаем основное меню
+	main_menu.activate();
+	
+	//tut.activate()
 }
 
 language_dialog = {
@@ -6673,8 +6995,7 @@ async function define_platform_and_language() {
 	
 	game_platform = 'UNKNOWN';	
 	LANG = await language_dialog.show();
-	
-	
+		
 
 }
 
