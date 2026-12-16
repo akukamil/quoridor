@@ -3946,21 +3946,21 @@ pref={
 		const themeData=THEME_DATA[this.curPreviewThemeIndex]
 
 		const tarRating=themeData.rating
-		/*if (!my_data.premium && my_data.rating<tarRating){
-			this.sendInfo(`Необходим рейтинг более ${tarRating}`);
+		if (!my_data.premium && my_data.rating<tarRating){
+			this.sendInfo(`Need rating more than ${tarRating}!`);
 			sound.play('locked')
 			return
-		}*/
+		}
 		
 		const tarGames=themeData.games
-		/*if (!my_data.premium && my_data.games<tarGames){
-			this.sendInfo(`Необходимо количество игр более ${tarGames}`);
+		if (!my_data.premium && my_data.games<tarGames){
+			this.sendInfo(`Need to play ${tarGames} games!`);
 			sound.play('locked')
 			return
-		}*/
+		}
 		
 		if (my_data.theme_id===this.curPreviewThemeIndex){
-			this.sendInfo('Это текущая тема доски и фигур!');
+			this.sendInfo('This is current board theme!');
 			sound.play('locked')
 			return
 		}		
@@ -3995,7 +3995,7 @@ pref={
 		objects.prefConfPhotoBtn.visible=false
 		sound.play('confirm_dlg')
 		
-		this.sendInfo('Вы изменили фото)))')		
+		this.sendInfo(['Вы изменили фото!','Photo is changed!'][LANG])		
 		this.hours_to_photo_change=720	
 		
 		
@@ -6714,8 +6714,8 @@ main_loader={
 
 async function init_game_env(lng) {
 		
-	//git_src='https://akukamil.github.io/quoridor/'
-	git_src=''
+	git_src='https://akukamil.github.io/quoridor/'
+	//git_src=''
 		
 	await define_platform_and_language();
 	console.log(game_platform, LANG);		
