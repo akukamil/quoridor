@@ -4690,7 +4690,7 @@ chat={
 		//if (!this.on) return
 		for(let rec of objects.chat_records)
 			if (rec.visible&&rec.uid===uid)
-				rec.avatar.set_texture(pdata.texture)
+				rec.avatar.set_texture(pdata.texture||assets.avatarHolder)
 	},
 
 	avatar_down(player_data){
