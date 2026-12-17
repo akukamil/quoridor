@@ -5586,8 +5586,8 @@ lobby={
 
 		objects.td_cont.card=card;
 
-		objects.td_avatar1.set_texture(players_cache[card.uid1].texture);
-		objects.td_avatar2.set_texture(players_cache[card.uid2].texture);
+		objects.td_avatar1.set_texture(players_cache[card.uid1].texture||assets.avatarHolder);
+		objects.td_avatar2.set_texture(players_cache[card.uid2].texture||assets.avatarHolder);
 
 		objects.td_rating1.text = card.rating_text1.text;
 		objects.td_rating2.text = card.rating_text2.text;
@@ -5659,7 +5659,7 @@ lobby={
 		objects.invite_btn.visible=invite_available;
 
 		//заполняем карточу приглашения данными
-		objects.invite_avatar.set_texture(opp_data.texture)
+		objects.invite_avatar.set_texture(opp_data.texture||assets.avatarHolder)
 		objects.invite_name.set2(opp_data.name,230)
 		objects.invite_rating.text=opp_data.rating
 
