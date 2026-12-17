@@ -429,7 +429,7 @@ class feedback_record_class extends PIXI.Container {
 	constructor() {
 
 		super();
-		this.text=new PIXI.BitmapText('', {fontName: 'bahnschrift48s',fontSize: 19,align: 'left',lineSpacing:38})
+		this.text=new PIXI.BitmapText('', {fontName: 'bahnschrift48s',fontSize: 19,align: 'left',lineSpacing:55})
 		this.text.maxWidth=290
 		this.text.tint=0xFFFF00
 
@@ -3931,9 +3931,12 @@ pref={
 		this.selectedTheme=themeData
 		objects.prefInfo.text=['Загружено!','Loaded!'][LANG]
 		
+		objects.v_wall.texture=pref.selectedTheme.vWallTexture
+		objects.h_wall.texture=pref.selectedTheme.hWallTexture
+		
 		//это для видео
-		//objects.board.texture=pref.selectedTheme.boardTexture
-		//board_func.update_board()
+		objects.board.texture=pref.selectedTheme.boardTexture
+		ffunc.draw(game.field)
 		
 	},	
 	
