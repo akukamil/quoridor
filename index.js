@@ -1234,7 +1234,7 @@ online_game = {
 			? this.time_for_move=40
 			: this.time_for_move=15
 			
-		objects.timer_cont.x = [640,20][my_turn];			
+		objects.timer_cont.x = [635,30][my_turn];			
 		objects.timer_text.text = '0:'+this.time_for_move;
 		objects.timer_bcg.tint=0xbbbbff;	
 
@@ -1505,7 +1505,7 @@ bot_player = {
 	reset_timer() {
 		
 		objects.timer_bcg.tint=0xbbbbff;	
-		objects.timer_cont.x = [650,10][my_turn];	
+		objects.timer_cont.x = [635,30][my_turn];	
 		
 	},
 
