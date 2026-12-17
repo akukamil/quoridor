@@ -6932,7 +6932,7 @@ async function init_game_env(lng) {
 	//показыаем основное меню
 	main_menu.activate();
 	
-	//tut.activate()
+	if(!my_data.games) tut.activate()
 }
 
 language_dialog = {
