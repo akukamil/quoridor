@@ -2836,6 +2836,7 @@ game = {
 		objects.opp_avatar.texture=opp_data_cache.texture||assets.avatarHolder
 		objects.opp_card_name.set2(opp_data_cache.name,150)
 		objects.opp_card_rating.text = opp_data_cache.rating
+		opp_data.name=opp_data_cache.name
 						
 		//отключаем взаимодейтсвие с доской
 		objects.board.pointerdown = this.mouse_down.bind(game);		
