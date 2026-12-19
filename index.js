@@ -12,11 +12,12 @@ let movesAlpha=[]
 THEME_DATA={
 	0:{name:'def',rating:0,games:0},
 	1:{name:'def2',rating:0,games:0},
-	2:{name:'chocolate',rating:0,games:100},	
-	3:{name:'chess',rating:1450,games:200},	
-	4:{name:'wood',rating:1500,games:300},
-	5:{name:'neon',rating:1500,games:500},
-	6:{name:'windin',rating:1500,games:500}
+	2:{name:'dungeon',rating:0,games:0},
+	3:{name:'chocolate',rating:0,games:100},	
+	4:{name:'chess',rating:1450,games:200},	
+	5:{name:'wood',rating:1500,games:300},
+	6:{name:'neon',rating:1500,games:500},
+	7:{name:'windin',rating:1500,games:500}
 }
 
 async function saveToFileOnServer(folderName,fileName,data){
