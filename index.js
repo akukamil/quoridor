@@ -1846,7 +1846,7 @@ ffunc = {
 					wall.y = objects.board.y + FIELD_MARGIN + r * 50;		
 					wall.visible = true;
 					wall_iter++;
-					wall.tint=[0xffffff,0xffffff,0xff7777][cell.wallOwner]
+					wall.tint=[0xffffff,0xffffff,0xff9999][cell.wallOwner]
 					
 					if (cell.wallType === V_WALL) {	
 						wall.height=140
