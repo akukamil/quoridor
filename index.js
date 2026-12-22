@@ -2758,6 +2758,8 @@ game = {
 	pending_wall : {},
 	pending_field :{},
 	av_moves: [],
+	prvOppMovesToFin:8,
+	prvMyMovesToFin:8,
 	
 	async activate(role, opponent) {
 						
@@ -2835,7 +2837,7 @@ game = {
 		const opp_data_cache=players_cache[opp_data.uid]
 		objects.opp_card_cont.visible = true
 		objects.opp_avatar.texture=opp_data_cache.texture||assets.avatarHolder
-		objects.opp_card_name.set2(opp_data_cache.name,150)
+		objects.opp_card_name.set2(opp_data_cache.name,180)
 		objects.opp_card_rating.text = opp_data_cache.rating
 		opp_data.name=opp_data_cache.name
 						
@@ -2872,6 +2874,9 @@ game = {
 		//обновляем поле
 		ffunc.draw(this.field)	
 
+		//ходов до финиша
+		this.prvOppMovesToFin=8
+		this.prvMyMovesToFin=8
 		this.update_moves_to_win(this.field);
 		
 		if (game_platform==='CRAZYGAMES')
@@ -3121,16 +3126,38 @@ game = {
 		
 	},
 	
+	playBigBlockSound(movesChange){
+		
+		if (movesChange>=11){
+			sound.play('wow3')
+			return
+		}
+		if (movesChange>=8){
+			sound.play('wow2')
+			return
+		}
+		if (movesChange>=5){
+			sound.play('wow1')
+			return
+		}
+	},
+	
 	update_moves_to_win(field){
 		
 		//определяем сколько ходов осталось
 		const my_root=new node_class(field, MY_ID, 0)
-		let moves_left=ffunc.get_shortest_distance_to_target(my_root.field,MY_ID,ROW0)
-		objects.my_moves_to_win.text=moves_left+' moves to finish';
+		const myMovesToFin=ffunc.get_shortest_distance_to_target(my_root.field,MY_ID,ROW0)
+		objects.my_moves_to_win.text=myMovesToFin+' moves to finish';
+		const myChange=myMovesToFin-this.prvMyMovesToFin
+		if (myChange>0) this.playBigBlockSound(myChange)
+		this.prvMyMovesToFin=myMovesToFin
 
 		const opp_root=new node_class(field, OPP_ID, 0)
-		moves_left=ffunc.get_shortest_distance_to_target(opp_root.field,OPP_ID,ROW8)
-		objects.opp_moves_to_win.text=moves_left+' moves to finish';		
+		const oppMovesToFin=ffunc.get_shortest_distance_to_target(opp_root.field,OPP_ID,ROW8)
+		objects.opp_moves_to_win.text=oppMovesToFin+' moves to finish';
+		const oppChange=oppMovesToFin-this.prvOppMovesToFin
+		if (oppChange>5) this.playBigBlockSound(oppChange)
+		this.prvOppMovesToFin=oppMovesToFin			
 		
 	},
 	
@@ -6583,6 +6610,9 @@ main_loader={
 		loader.add('gw_move',git_src+'sounds/gw_move.mp3');
 		loader.add('confirm_dlg',git_src+'sounds/confirm_dlg.mp3');
 		loader.add('chatMsg',git_src+'sounds/chatMsg.mp3');
+		loader.add('wow1',git_src+'sounds/wow1.mp3');
+		loader.add('wow2',git_src+'sounds/wow2.mp3');
+		loader.add('wow3',git_src+'sounds/wow3.mp3');
 			
 		loader.add('chips_pack',git_src+'res/common/chips_pack.png');
 		loader.add('flame_pack',git_src+'res/common/flame_pack.png');
